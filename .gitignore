@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+node_modules/
+__pycache__/
+*.pyc
+*.mp4
+*.mov
+*.wav
+*.mp3
+MUSIC/epidemic/
+projects/
+tools/whisper_base/
+tools/gpu_profile.json

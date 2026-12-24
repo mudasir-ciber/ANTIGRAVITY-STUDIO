@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: 'InterReg';  src: url('/assets_global/fonts/Inter-Regular.ttf') format('truetype'); }
+  @font-face { font-family: 'InterBold'; src: url('/assets_global/fonts/Inter-Bold.ttf') format('truetype'); }
+  @font-face { font-family: 'MontXBold'; src: url('/assets_global/fonts/Montserrat-ExtraBold.ttf') format('truetype'); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1920px; height: 1080px; overflow: hidden;
+    background: #040914;
+    font-family: 'InterBold', -apple-system, sans-serif;
+    color: #FFFFFF;
+    -webkit-font-smoothing: antialiased;
+  }
+  #gl { position: absolute; inset: 0; width: 1920px; height: 1080px; display: block; }
+
+  /* Atlas Documentary Top-Center Editorial Header (exact Zane Hoyer Atlas restraint!) */
+  #atlas-header {
+    position: absolute; left: 50%; top: 56px; transform: translateX(-50%);
+    pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    opacity: 0;
+  }
+  .ah-eyebrow {
+    font-family: 'InterBold', sans-serif;
+    font-size: 14px; letter-spacing: 5.5px; text-transform: uppercase;
+    color: #F6D28B;
+    text-shadow: 0 2px 14px rgba(0,0,0,0.92);
+  }
+  .ah-title-row {
+    display: flex; align-items: center; gap: 22px;
+  }
+  .ah-rule {
+    width: 66px; height: 1.5px;
+    background: linear-gradient(90deg, rgba(246,210,139,0.0), rgba(246,210,139,0.92), rgba(246,210,139,0.0));
+    box-shadow: 0 0 10px rgba(246,210,139,0.35);
+  }
+  .ah-title {
+    font-family: 'MontXBold', sans-serif;
+    font-size: 30px; letter-spacing: 6.5px; text-transform: uppercase;
+    color: #FFFFFF;
+    text-shadow: 0 4px 24px rgba(0,0,0,0.95), 0 1px 4px rgba(0,0,0,0.9);
+    white-space: nowrap;
+  }
+  .ah-arrow {
+    color: #F6D28B; font-weight: 400; margin: 0 6px;
+  }
+
+  /* Quiet bottom-center flight distance ribbon (appears subtly during flight) */
+  #atlas-footer {
+    position: absolute; left: 50%; bottom: 48px; transform: translateX(-50%);
+    pointer-events: none;
+    display: flex; align-items: center; gap: 28px;
+    opacity: 0;
+  }
+  .af-item {
+    display: flex; align-items: baseline; gap: 8px;
+  }
+  .af-lbl {
+    font-family: 'InterReg', sans-serif;
+    font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+    color: rgba(246, 210, 139, 0.78);
+    text-shadow: 0 2px 10px rgba(0,0,0,0.95);
+  }
+  .af-val {
+    font-family: 'InterBold', sans-serif;
+    font-size: 16px; letter-spacing: 2px;
+    color: rgba(255, 255, 255, 0.94);
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 2px 12px rgba(0,0,0,0.95);
+  }
+  .af-dot {
+    width: 4px; height: 4px; border-radius: 50%;
+    background: rgba(246, 210, 139, 0.72);
+  }
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "/three.js/build/three.module.js",
+    "three/addons/": "/three.js/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="gl" width="1920" height="1080"></canvas>
+
+<div id="atlas-header">
+  <div class="ah-eyebrow">1997 &nbsp;·&nbsp; TRANSCONTINENTAL FLIGHT</div>
+  <div class="ah-title-row">
+    <span class="ah-rule"></span>
+    <div class="ah-title">NEW JERSEY <span class="ah-arrow">—</span> LOS ANGELES</div>
+    <span class="ah-rule"></span>
+  </div>
+</div>
+
+<div id="atlas-footer">
+  <div class="af-item">
+    <span class="af-lbl">DISTANCE</span>
+    <span class="af-val" id="val-dist">0 KM</span>
+  </div>
+  <span class="af-dot"></span>
+  <div class="af-item">
+    <span class="af-lbl">CRUISE</span>
+    <span class="af-val" id="val-alt">0 FT</span>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (e0, e1, x) => {
+  const t = clamp((x - e0) / (e1 - e0), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+const easeInOutCubic = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeOutQuint = (t) => 1 - Math.pow(1 - t, 5);
+const easeOutBack = (t) => {
+  const c1 = 1.65, c3 = c1 + 1;
+  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+};
+
+// Cinema Atlas Optics Shader: Progressive Tilt-Shift Bokeh + Warm-Edge Studio Vignette + Subtle 35mm Grain
+const AtlasOpticsShader = {
+  uniforms: {
+    tDiffuse: { value: null },
+    uResolution: { value: new THREE.Vector2(1920, 1080) },
+    uFocusY: { value: 0.48 },
+    uFocusBand: { value: 0.19 },
+    uBlurStrength: { value: 2.8 },
+    uTime: { value: 0.0 },
+  },
+  vertexShader: /* glsl */`
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */`
+    uniform sampler2D tDiffuse;
+    uniform vec2 uResolution;
+    uniform float uFocusY;
+    uniform float uFocusBand;
+    uniform float uBlurStrength;
+    uniform float uTime;
+    varying vec2 vUv;
+
+    float hash12(vec2 p) {
+      vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+      p3 += dot(p3, p3.yzx + 33.33);
+      return fract((p3.x + p3.y) * p3.z);
+    }
+
+    void main() {
+      vec2 texel = 1.0 / uResolution;
+      float distY = abs(vUv.y - uFocusY);
+      float blurAmt = smoothstep(uFocusBand, 0.56, distY) * uBlurStrength;
+
+      vec3 col = texture2D(tDiffuse, vUv).rgb;
+      if (blurAmt > 0.08) {
+        vec3 acc = col;
+        float wsum = 1.0;
+        const float GOLDEN = 2.39996323;
+        for (int i = 1; i <= 14; i++) {
+          float fi = float(i);
+          float r = sqrt(fi / 14.0) * blurAmt;
+          float ang = fi * GOLDEN;
+          vec2 off = vec2(cos(ang), sin(ang)) * r * texel;
+          vec3 s = texture2D(tDiffuse, vUv + off).rgb;
+          float w = 1.0 + 0.30 * max(s.r, max(s.g, s.b));
+          acc += s * w;
+          wsum += w;
+        }
+        col = acc / wsum;
+      }
+
+      // Rich museum corner vignette (matches atlas_compact.jpg dramatic studio falloff!)
+      vec2 centered = (vUv - vec2(0.5, 0.50)) * vec2(1.18, 1.15);
+      float vig = 1.0 - smoothstep(0.42, 1.08, length(centered)) * 0.68;
+      // Subtle top gradient scrim so the editorial title pops effortlessly
+      float topScrim = 1.0 - smoothstep(0.76, 1.0, vUv.y) * 0.38;
+      col *= vig * topScrim;
+
+      // Fine organic cinema grain
+      float grain = (hash12(vUv * uResolution + fract(uTime * 19.7) * 100.0) - 0.5) * 0.013;
+      col += grain;
+
+      gl_FragColor = vec4(max(col, vec3(0.0)), 1.0);
+    }
+  `
+};
+
+// Build Sculpted Lacquered Crimson-Red 3D Pin with Real Open Hole & Brushed Brass Inner Lining (EXACT atlas_compact.jpg!)
+function createAtlasRedPin() {
+  const g = new THREE.Group();
+
+  const redLacquerMat = new THREE.MeshPhysicalMaterial({
+    color: 0xb81822,
+    metalness: 0.14,
+    roughness: 0.14,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.05,
+    envMapIntensity: 1.65,
+  });
+
+  const brassMat = new THREE.MeshStandardMaterial({
+    color: 0xf4c868,
+    metalness: 0.94,
+    roughness: 0.18,
+    envMapIntensity: 1.8,
+  });
+
+  // 2D Teardrop shape with circular cut-out hole, extruded with rich glossy bevels!
+  // Tip at (0, 0), circular head centered at (0, 0.44) with radius 0.21
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.bezierCurveTo(0.055, 0.13, 0.21, 0.28, 0.21, 0.44);
+  shape.absarc(0, 0.44, 0.21, 0, Math.PI, false);
+  shape.bezierCurveTo(-0.21, 0.28, -0.055, 0.13, 0, 0);
+
+  const hole = new THREE.Path();
+  hole.absarc(0, 0.44, 0.082, 0, Math.PI * 2, true);
+  shape.holes.push(hole);
+
+  const pinGeo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.065,
+    bevelEnabled: true,
+    bevelSegments: 8,
+    steps: 1,
+    bevelSize: 0.026,
+    bevelThickness: 0.026,
+    curveSegments: 36,
+  });
+  pinGeo.translate(0, 0, -0.0325);
+  const pinMesh = new THREE.Mesh(pinGeo, redLacquerMat);
+  pinMesh.castShadow = true;
+  g.add(pinMesh);
+
+  // Gleaming brushed-brass inner rim lining inside the circular opening
+  const brassTube = new THREE.Mesh(new THREE.TorusGeometry(0.084, 0.016, 16, 40), brassMat);
+  brassTube.position.set(0, 0.44, 0.044);
+  g.add(brassTube);
+  const brassBack = brassTube.clone();
+  brassBack.position.z = -0.044;
+  g.add(brassBack);
+
+  // Subtle brass base collar touching map surface
+  const baseRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.14, 0.011, 12, 48),
+    new THREE.MeshBasicMaterial({ color: 0xffe094, transparent: true, opacity: 0.92 })
+  );
+  baseRing.rotation.x = -Math.PI / 2;
+  baseRing.position.y = 0.015;
+  g.add(baseRing);
+
+  return g;
+}
+
+// Build Studio-Grade Sculpted Commercial Airliner (Clearcoat Pearl White + Brushed Chrome + Navy Livery Stripe + Swept-Back Wings!)
+function createStudioAirliner() {
+  const plane = new THREE.Group();
+
+  const fuselageMat = new THREE.MeshPhysicalMaterial({
+    color: 0xb6c2d0,
+    metalness: 0.28,
+    roughness: 0.34,
+    clearcoat: 0.42,
+    clearcoatRoughness: 0.22,
+    envMapIntensity: 0.45,
+  });
+  const bellyMetalMat = new THREE.MeshStandardMaterial({
+    color: 0x7e8c9e,
+    metalness: 0.85,
+    roughness: 0.28,
+    envMapIntensity: 0.85,
+  });
+  const liveryAccentMat = new THREE.MeshPhysicalMaterial({
+    color: 0xb81822,
+    metalness: 0.18,
+    roughness: 0.24,
+    clearcoat: 0.85,
+    envMapIntensity: 0.75,
+  });
+  const cockpitMat = new THREE.MeshPhysicalMaterial({
+    color: 0x09101d,
+    metalness: 0.15,
+    roughness: 0.04,
+    clearcoat: 1.0,
+    envMapIntensity: 2.0,
+  });
+
+  // Smooth Lathe fuselage (+Z nose)
+  const pts = [
+    new THREE.Vector2(0.000, -0.60),
+    new THREE.Vector2(0.014, -0.53),
+    new THREE.Vector2(0.038, -0.35),
+    new THREE.Vector2(0.058, -0.14),
+    new THREE.Vector2(0.062,  0.16),
+    new THREE.Vector2(0.059,  0.36),
+    new THREE.Vector2(0.045,  0.48),
+    new THREE.Vector2(0.025,  0.56),
+    new THREE.Vector2(0.000,  0.61),
+  ];
+  const fuseGeo = new THREE.LatheGeometry(pts, 32);
+  fuseGeo.rotateX(Math.PI / 2);
+  const fuse = new THREE.Mesh(fuseGeo, fuselageMat);
+  fuse.castShadow = true;
+  plane.add(fuse);
+
+  // Dark glossy panoramic cockpit glass
+  const cockGeo = new THREE.SphereGeometry(0.045, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.45);
+  cockGeo.scale(0.95, 0.60, 1.45);
+  const cockpit = new THREE.Mesh(cockGeo, cockpitMat);
+  cockpit.position.set(0, 0.024, 0.43);
+  plane.add(cockpit);
+
+  // Swept-BACK beveled wings (rotateX(-PI/2) maps 2D +Y -> 3D -Z backward!)
+  function makeWing(side) {
+    const s = new THREE.Shape();
+    s.moveTo(0, -0.16);
+    s.lineTo(side * 0.58, 0.16);
+    s.lineTo(side * 0.60, 0.22);
+    s.lineTo(side * 0.19, 0.11);
+    s.lineTo(0, 0.12);
+    s.closePath();
+    const g = new THREE.ExtrudeGeometry(s, {
+      depth: 0.014, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.007, bevelSegments: 3
+    });
+    g.rotateX(-Math.PI / 2);
+    const m = new THREE.Mesh(g, fuselageMat);
+    m.position.set(0, -0.012, 0.02);
+    m.castShadow = true;
+    m.rotation.z = side * 0.06;
+    plane.add(m);
+
+    // Red-accented winglet at swept tip
+    const wlGeo = new THREE.BoxGeometry(0.009, 0.064, 0.056);
+    const wl = new THREE.Mesh(wlGeo, liveryAccentMat);
+    wl.position.set(side * 0.588, 0.046, -0.172);
+    wl.rotation.z = -side * 0.28;
+    wl.rotation.x = -0.35;
+    plane.add(wl);
+
+    // Chrome under-wing turbofan engine
+    const engGroup = new THREE.Group();
+    const nacGeo = new THREE.CylinderGeometry(0.028, 0.022, 0.145, 22);
+    nacGeo.rotateX(Math.PI / 2);
+    engGroup.add(new THREE.Mesh(nacGeo, bellyMetalMat));
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.027, 0.0045, 10, 22), fuselageMat);
+    rim.position.z = 0.070;
+    engGroup.add(rim);
+    engGroup.position.set(side * 0.21, -0.042, 0.055);
+    plane.add(engGroup);
+  }
+  makeWing(1);
+  makeWing(-1);
+
+  // Swept-BACK horizontal stabilizers
+  for (const side of [1, -1]) {
+    const hs = new THREE.Shape();
+    hs.moveTo(0, -0.05);
+    hs.lineTo(side * 0.22, 0.08);
+    hs.lineTo(side * 0.21, 0.12);
+    hs.lineTo(0, 0.06);
+    hs.closePath();
+    const hg = new THREE.ExtrudeGeometry(hs, {
+      depth: 0.008, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2
+    });
+    hg.rotateX(-Math.PI / 2);
+    const hm = new THREE.Mesh(hg, fuselageMat);
+    hm.position.set(0, 0.012, -0.45);
+    plane.add(hm);
+  }
+
+  // Sculpted crimson-red vertical tail fin (pops dramatically against emerald & desert terrain!)
+  const vs = new THREE.Shape();
+  vs.moveTo(0, 0);
+  vs.lineTo(-0.23, 0);
+  vs.lineTo(-0.31, 0.22);
+  vs.lineTo(-0.22, 0.22);
+  vs.closePath();
+  const vg = new THREE.ExtrudeGeometry(vs, {
+    depth: 0.011, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2
+  });
+  vg.rotateY(-Math.PI / 2);
+  const vm = new THREE.Mesh(vg, liveryAccentMat);
+  vm.position.set(0.0055, 0.022, -0.31);
+  vm.castShadow = true;
+  plane.add(vm);
+
+  plane.scale.setScalar(0.95);
+  return plane;
+}
+
+// Create Crisp 3D World-Space Perspective Land Label (exact "SYRIA" on-terrain typography!)
+function createWorldLabel(mainText, subText, widthWorld = 1.85) {
+  const cw = 1024, ch = 320;
+  const c = document.createElement("canvas");
+  c.width = cw; c.height = ch;
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, cw, ch);
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  // Soft dark grounded shadow for instant legibility over bright desert or green mountains
+  ctx.shadowColor = "rgba(0, 0, 0, 0.92)";
+  ctx.shadowBlur = 22;
+  ctx.shadowOffsetY = 6;
+
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "800 84px 'MontXBold', sans-serif";
+  // Letter spacing manually for classic cartographic elegance
+  function fillTracked(text, x, y, tracking) {
+    const chars = [...text];
+    const widths = chars.map(ch => ctx.measureText(ch).width);
+    const totalW = widths.reduce((a, b) => a + b, 0) + tracking * Math.max(0, chars.length - 1);
+    let cx = x - totalW / 2;
+    for (let i = 0; i < chars.length; i++) {
+      ctx.fillText(chars[i], cx + widths[i] / 2, y);
+      cx += widths[i] + tracking;
+    }
+  }
+  fillTracked(mainText, cw / 2, ch * 0.44, 14);
+
+  if (subText) {
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = "#F6D28B";
+    ctx.font = "700 34px 'InterBold', sans-serif";
+    fillTracked(subText, cw / 2, ch * 0.78, 8);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+
+  const hWorld = widthWorld * (ch / cw);
+  const mat = new THREE.MeshBasicMaterial({
+    map: tex, transparent: true, opacity: 0.0, depthWrite: false
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(widthWorld, hWorld), mat);
+  mesh.rotation.x = -Math.PI / 2;
+  return { mesh, mat };
+}
+
+// Procedural Soft Volumetric Cloud Puff Texture (gives authentic aerial altitude depth!)
+function createCloudTexture() {
+  const sz = 256;
+  const c = document.createElement("canvas");
+  c.width = sz; c.height = sz;
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, sz, sz);
+  const blobs = [
+    [128, 128, 88, 0.24], [88, 134, 62, 0.20], [168, 124, 64, 0.20],
+    [118, 96, 56, 0.16], [148, 152, 54, 0.15]
+  ];
+  for (const [bx, by, r, a] of blobs) {
+    const g = ctx.createRadialGradient(bx, by, r * 0.08, bx, by, r);
+    g.addColorStop(0, `rgba(255, 250, 240, ${a})`);
+    g.addColorStop(0.55, `rgba(240, 244, 252, ${a * 0.45})`);
+    g.addColorStop(1, "rgba(240, 244, 252, 0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(bx, by, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Soft Circular Ground Shadow Decal Texture (tracks directly beneath the flying jet!)
+function createSoftShadowTexture() {
+  const sz = 128;
+  const c = document.createElement("canvas");
+  c.width = sz; c.height = sz;
+  const ctx = c.getContext("2d");
+  const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 60);
+  g.addColorStop(0, "rgba(0, 0, 0, 0.52)");
+  g.addColorStop(0.45, "rgba(0, 0, 0, 0.24)");
+  g.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, sz, sz);
+  return new THREE.CanvasTexture(c);
+}
+
+async function init() {
+  const canvas = document.getElementById("gl");
+  const renderer = new THREE.WebGLRenderer({
+    canvas, antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true
+  });
+  renderer.setSize(1920, 1080, false);
+  renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.04;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x02060e);
+
+  // REAL Studio Softbox HDRI Reflection Environment (kept crisp for Pin & Jet; dimmed on Ocean/Terrain!)
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environment = envTex;
+
+  const camera = new THREE.PerspectiveCamera(34, 1920 / 1080, 0.1, 140);
+
+  // Load V3 Atlas Diorama textures + exact crisp 3D Vector Borders!
+  const [meta, vectors] = await Promise.all([
+    fetch("/projects/map_sample_1997_nj_la/v3_meta.json").then(r => r.json()),
+    fetch("/projects/map_sample_1997_nj_la/v3_vectors.json").then(r => r.json()),
+  ]);
+
+  const loader = new THREE.TextureLoader();
+  const loadTex = (url, srgb = false) => new Promise((res, rej) => {
+    loader.load(url, (t) => {
+      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 8;
+      res(t);
+    }, undefined, rej);
+  });
+
+  const [albedoTex, normalTex, dispTex, roughTex] = await Promise.all([
+    loadTex("/projects/map_sample_1997_nj_la/v3_albedo.png", true),
+    loadTex("/projects/map_sample_1997_nj_la/v3_normal.png", false),
+    loadTex("/projects/map_sample_1997_nj_la/v3_disp.png", false),
+    loadTex("/projects/map_sample_1997_nj_la/v3_roughness.png", false),
+  ]);
+
+  const MAP_W = 19.2;
+  const MAP_H = 10.8;
+  const DISP_SCALE = 0.82;
+
+  function uvToXZ(u, v) {
+    return [(u - 0.5) * MAP_W, (0.5 - v) * MAP_H];
+  }
+
+  // Seamless velvety midnight backdrop plane (matches feathered map edges 100% — ZERO outer plane seam!)
+  const oceanBase = new THREE.Mesh(
+    new THREE.PlaneGeometry(120, 90),
+    new THREE.MeshStandardMaterial({
+      color: 0x02060e,
+      roughness: 0.92,
+      metalness: 0.02,
+      envMapIntensity: 0.04,
+    })
+  );
+  oceanBase.rotation.x = -Math.PI / 2;
+  oceanBase.position.y = -0.008;
+  scene.add(oceanBase);
+
+  // High-Subdivision Real Satellite + Real 16-bit DEM North America Relief Mesh!
+  const terrainGeo = new THREE.PlaneGeometry(MAP_W, MAP_H, 480, 270);
+  const terrainMat = new THREE.MeshStandardMaterial({
+    map: albedoTex,
+    normalMap: normalTex,
+    normalScale: new THREE.Vector2(1.75, 1.75),
+    displacementMap: dispTex,
+    displacementScale: DISP_SCALE,
+    roughnessMap: roughTex,
+    roughness: 1.0,
+    metalness: 0.06,
+    envMapIntensity: 0.24,
+  });
+  const terrain = new THREE.Mesh(terrainGeo, terrainMat);
+  terrain.rotation.x = -Math.PI / 2;
+  terrain.receiveShadow = true;
+  terrain.castShadow = true;
+  scene.add(terrain);
+
+  // Build RAZOR-SHARP 3D Vector Borders Draped Accurately Over Terrain (ZERO jagged pixels!)
+  function addVectorLines(polylines, color, opacity, yOffset) {
+    const verts = [];
+    for (const line of polylines) {
+      for (let i = 0; i < line.length - 1; i++) {
+        const [u1, v1, h1] = line[i];
+        const [u2, v2, h2] = line[i + 1];
+        // Skip wrap-around glitches
+        if (Math.hypot(u2 - u1, v2 - v1) > 0.12) continue;
+        const [x1, z1] = uvToXZ(u1, v1);
+        const [x2, z2] = uvToXZ(u2, v2);
+        verts.push(x1, h1 * DISP_SCALE + yOffset, z1, x2, h2 * DISP_SCALE + yOffset, z2);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+    const m = new THREE.LineBasicMaterial({ color, transparent: true, opacity });
+    const segs = new THREE.LineSegments(g, m);
+    scene.add(segs);
+    return { segs, mat: m };
+  }
+
+  // Subtle surrounding country context borders (Canada/Mexico)
+  addVectorLines(vectors.context_borders, 0x8ea6bf, 0.22, 0.016);
+  // Crisp delicate US interior state borders
+  addVectorLines(vectors.state_borders, 0xf2d99b, 0.30, 0.022);
+
+  // Refined Slender Warm-Brass 3D Vector Border around USA (exact atlas_compact.jpg crisp hairline gold — ZERO thick neon!)
+  const usGoldMat = new THREE.MeshStandardMaterial({
+    color: 0xf7d584,
+    emissive: 0xd9a038,
+    emissiveIntensity: 0.65,
+    roughness: 0.28,
+    metalness: 0.72,
+    envMapIntensity: 0.9,
+  });
+  for (const line of vectors.us_border) {
+    if (line.length < 3) continue;
+    const pts = [];
+    for (const [u, v, h] of line) {
+      const [x, z] = uvToXZ(u, v);
+      const p = new THREE.Vector3(x, h * DISP_SCALE + 0.022, z);
+      if (pts.length === 0 || p.distanceTo(pts[pts.length - 1]) > 0.015) {
+        if (pts.length === 0 || p.distanceTo(pts[pts.length - 1]) < 1.2) pts.push(p);
+      }
+    }
+    if (pts.length >= 3) {
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const segs = Math.min(260, Math.max(12, pts.length * 2));
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 0.0082, 6, false), usGoldMat);
+      scene.add(tube);
+    }
+  }
+
+  // Highlighted luminous gold outline for NJ & CA
+  const njHighlight = addVectorLines(vectors.nj_border, 0xffe69c, 0.90, 0.030);
+  const caHighlight = addVectorLines(vectors.ca_border, 0xffe69c, 0.0, 0.032);
+
+  // Documentary Golden-Hour Studio Lighting (dramatic low raking sun + rich shadow contrast — ZERO washed-out haze!)
+  const hemi = new THREE.HemisphereLight(0x6b9ad6, 0x0b1018, 0.36);
+  scene.add(hemi);
+
+  const sunKey = new THREE.DirectionalLight(0xffe0b2, 2.35);
+  sunKey.position.set(-13.5, 8.2, -7.8);
+  sunKey.castShadow = true;
+  sunKey.shadow.mapSize.set(2048, 2048);
+  sunKey.shadow.camera.left = -12;
+  sunKey.shadow.camera.right = 12;
+  sunKey.shadow.camera.top = 9;
+  sunKey.shadow.camera.bottom = -9;
+  sunKey.shadow.camera.near = 1;
+  sunKey.shadow.camera.far = 42;
+  sunKey.shadow.bias = -0.0005;
+  scene.add(sunKey);
+
+  const rimLight = new THREE.DirectionalLight(0x68b4ff, 0.52);
+  rimLight.position.set(14, 5.5, 9);
+  scene.add(rimLight);
+
+  // Exact New Jersey & Los Angeles Coordinates
+  const [njX, njZ] = uvToXZ(meta.nj_uv[0], meta.nj_uv[1]);
+  const [laX, laZ] = uvToXZ(meta.la_uv[0], meta.la_uv[1]);
+  const njY = meta.nj_disp * DISP_SCALE + 0.025;
+  const laY = meta.la_disp * DISP_SCALE + 0.025;
+
+  // Sweeping Great-Circle Flight Arc (curving gracefully north over Midwest & Rockies)
+  const ARC_STEPS = 220;
+  const arcPts = [];
+  const groundPts = [];
+  for (let i = 0; i <= ARC_STEPS; i++) {
+    const s = i / ARC_STEPS;
+    const x = lerp(njX, laX, s);
+    const z = lerp(njZ, laZ, s) - Math.sin(Math.PI * s) * 0.85;
+    const baseH = lerp(njY, laY, s);
+    const y = baseH + Math.sin(Math.PI * s) * 1.65 + 0.05;
+    arcPts.push(new THREE.Vector3(x, y, z));
+    groundPts.push(new THREE.Vector3(x, baseH + 0.14, z));
+  }
+  const arcCurve = new THREE.CatmullRomCurve3(arcPts);
+  const groundCurve = new THREE.CatmullRomCurve3(groundPts);
+
+  // Crisp Luminous Champagne-Gold Flight Arc (core + subtle silk halo — triggers HDR bloom cleanly!)
+  const ARC_SEGS = 240;
+  const arcCore = new THREE.Mesh(
+    new THREE.TubeGeometry(arcCurve, ARC_SEGS, 0.018, 12, false),
+    new THREE.MeshStandardMaterial({
+      color: 0xfff6dd, emissive: 0xffc65c, emissiveIntensity: 2.1, roughness: 0.18
+    })
+  );
+  arcCore.geometry.setDrawRange(0, 0);
+  scene.add(arcCore);
+
+  const arcHalo = new THREE.Mesh(
+    new THREE.TubeGeometry(arcCurve, ARC_SEGS, 0.044, 10, false),
+    new THREE.MeshBasicMaterial({
+      color: 0xffa838, transparent: true, opacity: 0.14,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    })
+  );
+  arcHalo.geometry.setDrawRange(0, 0);
+  scene.add(arcHalo);
+
+  // NJ Departure Gold Ring + Expanding Ripple
+  const njRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.20, 0.015, 14, 48),
+    new THREE.MeshStandardMaterial({ color: 0xfff4d4, emissive: 0xffc65c, emissiveIntensity: 1.4, metalness: 0.6, roughness: 0.2 })
+  );
+  njRing.rotation.x = -Math.PI / 2;
+  njRing.position.set(njX, njY + 0.02, njZ);
+  scene.add(njRing);
+
+  const njDot = new THREE.Mesh(
+    new THREE.SphereGeometry(0.058, 18, 18),
+    new THREE.MeshStandardMaterial({ color: 0xb81822, metalness: 0.2, roughness: 0.15 })
+  );
+  njDot.position.set(njX, njY + 0.03, njZ);
+  scene.add(njDot);
+
+  const njPulseMat = new THREE.MeshBasicMaterial({
+    color: 0xffe296, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false
+  });
+  const njPulse = new THREE.Mesh(new THREE.RingGeometry(0.20, 0.22, 56), njPulseMat);
+  njPulse.rotation.x = -Math.PI / 2;
+  njPulse.position.set(njX, njY + 0.035, njZ);
+  scene.add(njPulse);
+
+  // Los Angeles Hero Lacquered Crimson-Red & Brass 3D Pin (atlas_compact.jpg centerpiece!)
+  const laPin = createAtlasRedPin();
+  laPin.position.set(laX, laY + 0.01, laZ);
+  laPin.scale.setScalar(0.0001);
+  laPin.rotation.y = 0.22;
+  scene.add(laPin);
+
+  const laRipple1Mat = new THREE.MeshBasicMaterial({
+    color: 0xffe296, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false
+  });
+  const laRipple1 = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.205, 56), laRipple1Mat);
+  laRipple1.rotation.x = -Math.PI / 2;
+  laRipple1.position.set(laX, laY + 0.04, laZ);
+  scene.add(laRipple1);
+
+  const laRipple2Mat = laRipple1Mat.clone();
+  const laRipple2 = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.20, 56), laRipple2Mat);
+  laRipple2.rotation.x = -Math.PI / 2;
+  laRipple2.position.set(laX, laY + 0.042, laZ);
+  scene.add(laRipple2);
+
+  // Studio Commercial Airliner + Soft Moving Ground Shadow Tracking Across the Mountains!
+  const jet = createStudioAirliner();
+  scene.add(jet);
+
+  const jetShadowMat = new THREE.MeshBasicMaterial({
+    map: createSoftShadowTexture(), transparent: true, opacity: 0.0, depthWrite: false
+  });
+  const jetShadow = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), jetShadowMat);
+  jetShadow.rotation.x = -Math.PI / 2;
+  scene.add(jetShadow);
+
+  // 3D World-Space Perspective Land Labels positioned cleanly inside hero frame beside NJ & LA (ZERO edge crop!)
+  const lblNJ = createWorldLabel("NEW JERSEY", "DEPARTURE · 1997", 1.85);
+  lblNJ.mesh.position.set(njX + 0.92, njY + 0.16, njZ + 0.62);
+  scene.add(lblNJ.mesh);
+
+  const lblLA = createWorldLabel("LOS ANGELES", "CALIFORNIA", 2.05);
+  lblLA.mesh.position.set(laX + 0.55, laY + 0.34, laZ + 0.84);
+  scene.add(lblLA.mesh);
+
+  // Subtle High-Altitude Drifting Volumetric Cloud Wisps (adds breathtaking aerial scale!)
+  const cloudTex = createCloudTexture();
+  const clouds = [];
+  const cloudSpecs = [
+    [njX - 1.2, 1.35, njZ - 0.4, 2.8, 0.20],
+    [njX - 3.6, 1.55, njZ - 1.1, 3.2, 0.16],
+    [0.2, 1.65, -0.8, 3.6, 0.18],
+    [-2.4, 1.75, -0.5, 3.4, 0.22],
+    [laX + 2.2, 1.55, laZ - 0.9, 3.1, 0.18],
+    [laX + 0.4, 1.42, laZ + 1.1, 2.7, 0.16],
+  ];
+  for (const [cx, cy, cz, sz, op] of cloudSpecs) {
+    const cm = new THREE.Mesh(
+      new THREE.PlaneGeometry(sz, sz * 0.65),
+      new THREE.MeshBasicMaterial({ map: cloudTex, transparent: true, opacity: op, depthWrite: false })
+    );
+    cm.rotation.x = -Math.PI / 2;
+    cm.position.set(cx, cy, cz);
+    scene.add(cm);
+    clouds.push({ mesh: cm, baseX: cx, baseZ: cz });
+  }
+
+  // Cinema Post-Processing Composer (Strict HDR Bloom threshold 1.30 so ONLY the glowing gold arc blooms — aircraft stays razor-sharp!)
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloomPass = new UnrealBloomPass(new THREE.Vector2(1920, 1080), 0.24, 0.46, 1.30);
+  composer.addPass(bloomPass);
+  const opticsPass = new ShaderPass(AtlasOpticsShader);
+  composer.addPass(opticsPass);
+  composer.addPass(new OutputPass());
+
+  const elHeader = document.getElementById("atlas-header");
+  const elFooter = document.getElementById("atlas-footer");
+  const elDist = document.getElementById("val-dist");
+  const elAlt = document.getElementById("val-alt");
+
+  function projectY(vec3) {
+    const v = vec3.clone().project(camera);
+    return v.y * 0.5 + 0.5;
+  }
+
+  const TOTAL_DUR = 6.0;
+  const idxPerSeg = 12 * 6;
+  const haloIdxPerSeg = 10 * 6;
+
+  window.__renderAt = function(t, frame, totalFrames) {
+    const tt = clamp(t, 0, TOTAL_DUR);
+
+    const fRaw = clamp((tt - 0.65) / 3.45, 0, 1);
+    const fProg = easeInOutCubic(fRaw);
+
+    // 1) Animate Flight Arc
+    const segs = Math.floor(fProg * ARC_SEGS);
+    arcCore.geometry.setDrawRange(0, segs * idxPerSeg);
+    arcHalo.geometry.setDrawRange(0, segs * haloIdxPerSeg);
+
+    // 2) Position & Orient Studio Airliner + Ground Shadow
+    const pos = arcCurve.getPointAt(fProg);
+    const gPos = groundCurve.getPointAt(fProg);
+    const ahead = arcCurve.getPointAt(clamp(fProg + 0.015, 0, 1));
+    const behind = arcCurve.getPointAt(clamp(fProg - 0.015, 0, 1));
+    const dir = ahead.clone().sub(behind).normalize();
+
+    jet.position.copy(pos);
+    const takeOffS = smoothstep(0.42, 0.92, tt);
+    const landOutS = 1.0 - smoothstep(4.05, 4.55, tt);
+    const jScale = 0.95 * takeOffS * landOutS;
+    jet.scale.setScalar(Math.max(0.0001, jScale));
+    jet.lookAt(pos.clone().add(dir));
+    jet.rotateZ(-Math.sin(Math.PI * fProg) * 0.16);
+
+    // Soft moving ground shadow directly below jet on the mountain relief!
+    jetShadow.position.set(gPos.x + 0.18, gPos.y + 0.12, gPos.z + 0.18);
+    const altNorm = Math.sin(Math.PI * fProg);
+    jetShadow.scale.setScalar(0.85 + altNorm * 0.65);
+    jetShadowMat.opacity = 0.65 * takeOffS * landOutS * (1.0 - altNorm * 0.35);
+
+    // Gentle cloud drift
+    for (let i = 0; i < clouds.length; i++) {
+      clouds[i].mesh.position.x = clouds[i].baseX + tt * (0.06 + (i % 3) * 0.02);
+    }
+
+    // 3) New Jersey Departure Pulse
+    const njIntro = smoothstep(0.0, 0.50, tt);
+    njRing.scale.setScalar(easeOutBack(njIntro));
+    const njP = clamp((tt - 0.50) / 1.15, 0, 1);
+    njPulse.scale.setScalar(1.0 + easeOutQuint(njP) * 3.0);
+    njPulseMat.opacity = njP > 0 && njP < 1 ? (1.0 - njP) * 0.72 : 0.0;
+
+    // 4) Los Angeles Lacquered Crimson Pin Landing + Two Hairline Gold Ripples (exact atlas_compact.jpg choreography!)
+    const pinT = clamp((tt - 3.95) / 0.55, 0, 1);
+    if (pinT > 0) {
+      const s = easeOutBack(pinT);
+      // Crisp micro-rebound bounce
+      const bounce = pinT > 0.72 ? Math.sin((pinT - 0.72) / 0.28 * Math.PI) * 0.08 : 0;
+      laPin.scale.setScalar(s * 1.38);
+      laPin.position.y = laY + 0.02 + (1.0 - easeOutQuint(pinT)) * 0.85 + bounce;
+    } else {
+      laPin.scale.setScalar(0.0001);
+    }
+    caHighlight.mat.opacity = 0.92 * smoothstep(3.85, 4.45, tt);
+
+    const r1 = clamp((tt - 4.10) / 1.10, 0, 1);
+    laRipple1.scale.setScalar(1.0 + easeOutQuint(r1) * 3.8);
+    laRipple1Mat.opacity = r1 > 0 && r1 < 1 ? (1.0 - r1) * 0.85 : 0.0;
+    const r2 = clamp((tt - 4.30) / 1.15, 0, 1);
+    laRipple2.scale.setScalar(1.0 + easeOutQuint(r2) * 5.0);
+    laRipple2Mat.opacity = r2 > 0 && r2 < 1 ? (1.0 - r2) * 0.55 : 0.0;
+
+    // 5) 3D World-Space Perspective Labels Fade In
+    lblNJ.mat.opacity = smoothstep(0.10, 0.55, tt);
+    lblLA.mat.opacity = smoothstep(4.05, 4.60, tt);
+
+    // 6) Cinema 3-Act Macro -> Aerial Tracking -> Continental Atlas Hero Camera!
+    const p1 = new THREE.Vector3(njX + 1.55, 3.65, njZ + 4.45);
+    const t1 = new THREE.Vector3(njX - 0.35, 0.25, njZ + 0.05);
+
+    const p2 = new THREE.Vector3(pos.x + 1.25, 4.15 + Math.sin(Math.PI * fProg) * 0.95, pos.z + 5.25);
+    const t2 = new THREE.Vector3(pos.x - 0.45, pos.y * 0.50 + 0.20, pos.z - 0.05);
+
+    const heroDrift = smoothstep(4.15, 6.0, tt);
+    const p3 = new THREE.Vector3(lerp(-0.45, 0.08, heroDrift), lerp(11.1, 11.9, heroDrift), lerp(10.0, 10.8, heroDrift));
+    const t3 = new THREE.Vector3(lerp(-0.20, 0.12, heroDrift), 0.20, lerp(0.55, 0.45, heroDrift));
+
+    const wFollow = smoothstep(0.50, 1.55, tt);
+    const wHero = smoothstep(3.75, 5.15, tt);
+
+    const camPos = p1.clone().lerp(p2, wFollow).lerp(p3, wHero);
+    const camTgt = t1.clone().lerp(t2, wFollow).lerp(t3, wHero);
+    camera.position.copy(camPos);
+    camera.lookAt(camTgt);
+    camera.updateMatrixWorld();
+
+    // Dynamic macro optical focus plane
+    const focusWorld = pos.clone().lerp(new THREE.Vector3(0, 0.45, 0.1), wHero);
+    opticsPass.uniforms.uFocusY.value = clamp(projectY(focusWorld), 0.28, 0.68);
+    opticsPass.uniforms.uFocusBand.value = lerp(0.17, 0.25, wHero);
+    opticsPass.uniforms.uBlurStrength.value = lerp(3.0, 2.0, wHero);
+    opticsPass.uniforms.uTime.value = tt;
+
+    // 7) Clean Editorial Header & Footer
+    const hAlpha = smoothstep(0.15, 0.80, tt);
+    elHeader.style.opacity = hAlpha.toFixed(3);
+    elHeader.style.transform = `translate(-50%, ${((1 - easeOutQuint(hAlpha)) * 10).toFixed(1)}px)`;
+
+    const fAlpha = smoothstep(0.70, 1.25, tt);
+    elFooter.style.opacity = fAlpha.toFixed(3);
+    elDist.textContent = `${Math.round(fProg * 3944).toLocaleString()} KM`;
+    const altFt = Math.round(Math.sin(Math.PI * fProg) * 36000);
+    elAlt.textContent = fProg > 0.99 ? "ARRIVED" : `${altFt.toLocaleString()} FT`;
+
+    composer.render();
+  };
+
+  window.__renderAt(0, 0, 180);
+  window.__ready = true;
+}
+
+init().catch((err) => {
+  console.error("V3 INIT ERROR:", err);
+  window.__err = String(err && err.stack ? err.stack : err);
+});
+</script>
+</body>
+</html>

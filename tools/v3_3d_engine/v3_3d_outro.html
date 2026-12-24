@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face {
+    font-family: 'MontBlack';
+    src: url('file:///e:/SKILL/projects/project3/assets/fonts/Montserrat-Black.ttf') format('truetype');
+  }
+  @font-face {
+    font-family: 'MontXBold';
+    src: url('file:///e:/SKILL/projects/project3/assets/fonts/Montserrat-ExtraBold.ttf') format('truetype');
+  }
+  @font-face {
+    font-family: 'InterBold';
+    src: url('file:///e:/SKILL/projects/project3/assets/fonts/Inter-Bold.ttf') format('truetype');
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1920px; height: 1080px; overflow: hidden;
+    background: transparent;
+    font-family: 'InterBold', sans-serif; color: #fff;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #stage {
+    position: relative; width: 1920px; height: 1080px;
+    perspective: 1450px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .orb {
+    position: absolute; border-radius: 50%; filter: blur(115px); pointer-events: none;
+  }
+  .orb-p { width: 720px; height: 720px; left: 50%; top: 44%; margin: -360px 0 0 -360px; background: radial-gradient(circle, rgba(139,92,246,0.52) 0%, transparent 70%); }
+  .orb-r { width: 520px; height: 520px; left: 50%; top: 64%; margin: -260px 0 0 -260px; background: radial-gradient(circle, rgba(229,26,36,0.34) 0%, transparent 72%); }
+
+  #card3d {
+    position: relative;
+    width: 1120px;
+    padding: 58px 66px 52px 66px;
+    border-radius: 34px;
+    background: linear-gradient(150deg, rgba(17, 20, 36, 0.92) 0%, rgba(9, 11, 20, 0.96) 100%);
+    border: 2px solid rgba(167, 139, 250, 0.45);
+    box-shadow:
+      0 48px 110px rgba(0, 0, 0, 0.82),
+      0 0 0 1px rgba(255,255,255,0.08) inset,
+      0 0 85px rgba(139, 92, 246, 0.30);
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    transform-style: preserve-3d;
+  }
+  #card3d::after {
+    content: "";
+    position: absolute; inset: -4px; border-radius: 36px;
+    border: 3px solid rgba(139, 92, 246, 0.24);
+    transform: translateZ(-16px); pointer-events: none;
+    background: rgba(8, 10, 18, 0.72);
+  }
+
+  .sheen-wrap { position: absolute; inset: 0; border-radius: 34px; overflow: hidden; pointer-events: none; }
+  #sheen {
+    position: absolute; top: -20%; width: 240px; height: 150%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.11), transparent);
+    transform: rotate(22deg); left: -360px;
+  }
+
+  /* Spinning Neon Logo Halo */
+  .logo-wrap {
+    position: relative; width: 196px; height: 196px;
+    margin-bottom: 24px;
+    transform: translateZ(56px);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #logo-ring {
+    position: absolute; inset: -8px; border-radius: 48px;
+    background: conic-gradient(from 0deg, #8B5CF6, #EC4899, #FACC15, #38BDF8, #8B5CF6);
+    filter: blur(2px);
+    box-shadow: 0 0 42px rgba(139, 92, 246, 0.65);
+  }
+  .logo-inner {
+    position: relative; width: 188px; height: 188px;
+    border-radius: 42px; overflow: hidden;
+    background: #0B0D14;
+    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.7);
+  }
+  .logo-inner img { width: 100%; height: 100%; object-fit: cover; }
+
+  .ch-row {
+    display: flex; align-items: center; gap: 16px;
+    transform: translateZ(42px);
+  }
+  .ch-name {
+    font-family: 'MontBlack'; font-size: 64px; letter-spacing: 3px;
+    text-shadow: 0 8px 28px rgba(0,0,0,0.8);
+  }
+  .ver-badge {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: linear-gradient(135deg, #38BDF8, #2563EB);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 22px rgba(56, 189, 248, 0.65);
+  }
+  .ch-handle {
+    font-family: 'MontXBold'; font-size: 22px; letter-spacing: 3.5px;
+    color: #A78BFA; margin-top: 8px;
+    transform: translateZ(34px);
+  }
+  .ch-tag {
+    font-family: 'InterBold'; font-size: 23px; letter-spacing: 2.5px;
+    color: #CBD5E1; margin-top: 10px;
+    transform: translateZ(28px);
+  }
+
+  /* 3D Interactive Subscribe + Bell Row */
+  .cta-row {
+    margin-top: 38px;
+    display: flex; align-items: center; gap: 22px;
+    transform: translateZ(58px);
+    position: relative;
+  }
+  #sub-btn {
+    position: relative;
+    width: 390px; height: 92px;
+    border-radius: 46px;
+    display: flex; align-items: center; justify-content: center; gap: 18px;
+    font-family: 'MontBlack'; font-size: 34px; letter-spacing: 3.5px;
+    background: linear-gradient(135deg, #FF2A36 0%, #C8101C 100%);
+    border: 3px solid rgba(255, 165, 170, 0.85);
+    box-shadow: 0 18px 42px rgba(229, 26, 36, 0.55), 0 0 36px rgba(229, 26, 36, 0.35);
+    color: #fff;
+  }
+  #sub-btn.done {
+    background: linear-gradient(135deg, #252A44 0%, #151829 100%);
+    border: 3px solid #A78BFA;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65), 0 0 40px rgba(139, 92, 246, 0.60);
+  }
+
+  #bell-btn {
+    position: relative;
+    width: 92px; height: 92px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(30, 36, 58, 0.92);
+    border: 3px solid rgba(148, 163, 184, 0.45);
+    box-shadow: 0 16px 34px rgba(0,0,0,0.55);
+  }
+  #bell-btn.ringing {
+    background: linear-gradient(135deg, rgba(250, 204, 21, 0.25), rgba(234, 179, 8, 0.14));
+    border-color: #FACC15;
+    box-shadow: 0 0 38px rgba(250, 204, 21, 0.72);
+  }
+  .bell-wave {
+    position: absolute; inset: -14px; border-radius: 50%;
+    border: 3px solid #FACC15; opacity: 0; pointer-events: none;
+  }
+
+  .verdict-pill {
+    margin-top: 34px;
+    padding: 13px 32px; border-radius: 999px;
+    background: rgba(250, 204, 21, 0.12);
+    border: 1.5px solid rgba(250, 204, 21, 0.55);
+    font-family: 'MontXBold'; font-size: 21px; letter-spacing: 2.8px;
+    color: #FDE047;
+    transform: translateZ(30px);
+  }
+
+  /* Particles + Ripple + Crisp Pointer Cursor */
+  #particles { position: absolute; inset: 0; pointer-events: none; z-index: 90; }
+  .pt { position: absolute; width: 12px; height: 12px; border-radius: 3px; opacity: 0; }
+  #ripple {
+    position: absolute; width: 110px; height: 110px; margin: -55px 0 0 -55px;
+    border-radius: 50%; border: 4px solid #FFF; box-shadow: 0 0 30px #A78BFA;
+    opacity: 0; pointer-events: none; z-index: 95;
+  }
+  #cursor {
+    position: absolute; left: 0; top: 0; width: 52px; height: 52px;
+    pointer-events: none; z-index: 100;
+    filter: drop-shadow(0 10px 16px rgba(0,0,0,0.8));
+    transform-origin: 6px 6px;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="orb orb-p" id="orb-p"></div>
+  <div class="orb orb-r" id="orb-r"></div>
+
+  <div id="card3d">
+    <div class="sheen-wrap"><div id="sheen"></div></div>
+
+    <div class="logo-wrap" id="logo-wrap">
+      <div id="logo-ring"></div>
+      <div class="logo-inner">
+        <img src="file:///e:/SKILL/projects/project3/assets/brand/paddock_receipts_logo.jpg" />
+      </div>
+    </div>
+
+    <div class="ch-row">
+      <div class="ch-name">PADDOCK RECEIPTS</div>
+      <div class="ver-badge">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M5 13L9.5 17.5L19 7.5" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+    <div class="ch-handle">@PADDOCKRECEIPTS  •  F1 RECEIPTS &amp; PROOF</div>
+    <div class="ch-tag">FIGHTS &amp; CONTROVERSIES  •  CHECKED WITH PROOF</div>
+
+    <div class="cta-row">
+      <div id="sub-btn">
+        <svg id="icon-play" width="28" height="28" viewBox="0 0 24 24" fill="#fff">
+          <polygon points="5,3 20,12 5,21"/>
+        </svg>
+        <svg id="icon-chk" width="32" height="32" viewBox="0 0 24 24" fill="none" style="display:none">
+          <path d="M4 12.5L9.5 18L20 6.5" stroke="#4ADE80" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span id="sub-lbl">SUBSCRIBE</span>
+      </div>
+
+      <div id="bell-btn">
+        <div class="bell-wave" id="bw1"></div>
+        <div class="bell-wave" id="bw2"></div>
+        <svg id="bell-svg" width="42" height="42" viewBox="0 0 24 24" fill="none">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" stroke="#E2E8F0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="#E2E8F0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="verdict-pill" id="verdict-pill">DROP YOUR VERDICT BELOW — BAKU, QATAR, OR NEITHER?</div>
+  </div>
+
+  <div id="particles"></div>
+  <div id="ripple"></div>
+  <svg id="cursor" viewBox="0 0 36 36">
+    <path d="M5 3 L5 29 L12.5 22.5 L18 32.5 L22.5 30 L17 20 L27 20 Z"
+          fill="#FFFFFF" stroke="#0F172A" stroke-width="2.4" stroke-linejoin="round"/>
+  </svg>
+</div>
+
+<script>
+let CFG = { click_t: 2.80 };
+
+// Deterministic 26-spark 3D burst particles!
+const pWrap = document.getElementById("particles");
+const COLORS = ["#8B5CF6", "#FACC15", "#FF3E48", "#38BDF8", "#4ADE80", "#FFFFFF"];
+const SPARKS = [];
+for (let i = 0; i < 26; i++) {
+  const el = document.createElement("div");
+  el.className = "pt";
+  el.style.background = COLORS[i % COLORS.length];
+  el.style.boxShadow = `0 0 12px ${COLORS[i % COLORS.length]}`;
+  pWrap.appendChild(el);
+  const ang = (i / 26) * Math.PI * 2 + (i % 3) * 0.14;
+  const spd = 190 + (i % 5) * 65;
+  SPARKS.push({ el, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 60, rot: (i * 37) % 360 });
+}
+
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function easeOutCubic(x) { x = clamp(x, 0, 1); return 1 - Math.pow(1 - x, 3); }
+function easeOutBack(x) { x = clamp(x, 0, 1); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
+function easeInOutQuad(x) { x = clamp(x, 0, 1); return x < 0.5 ? 2*x*x : 1 - Math.pow(-2*x+2, 2)/2; }
+
+window.__initScene = async function(cfg) {
+  CFG = Object.assign({ click_t: 2.80 }, cfg || {});
+  const imgs = Array.from(document.querySelectorAll("img"));
+  await Promise.all(imgs.map(im => im.complete ? Promise.resolve() : new Promise(r => { im.onload = r; im.onerror = r; })));
+};
+
+window.__renderAt = function(t, frame, totalFrames) {
+  const dur = totalFrames / 30.0;
+  const ct = CFG.click_t;
+  const bellT = ct + 0.58;
+
+  const card = document.getElementById("card3d");
+  const pIn = easeOutBack(t / 0.65);
+  const op = clamp(t / 0.28, 0, 1);
+  const orbY = Math.sin(t * 0.85 - 0.5) * 7.5;
+  const orbX = 4.0 + Math.cos(t * 0.7) * 3.0;
+  const entryX = (1 - easeOutCubic(t / 0.65)) * 22;
+  const entryY = (1 - easeOutCubic(t / 0.65)) * -18;
+  const zPush = -25 + (t / dur) * 58;
+
+  card.style.opacity = op.toFixed(4);
+  card.style.transform = `translateZ(${zPush.toFixed(1)}px) rotateX(${(orbX + entryX).toFixed(2)}deg) rotateY(${(orbY + entryY).toFixed(2)}deg) scale(${(0.76 + 0.24 * pIn).toFixed(4)})`;
+
+  // Spinning neon logo ring + glass specular sheen
+  document.getElementById("logo-ring").style.transform = `rotate(${(t * 75).toFixed(1)}deg)`;
+  const shT = (t % 2.8) / 1.1;
+  document.getElementById("sheen").style.left = `${(shT <= 1 ? (-340 + easeInOutQuad(shT) * 1650) : 1700).toFixed(1)}px`;
+
+  // Subscribe Button State + Press Spring Bounce!
+  const subBtn = document.getElementById("sub-btn");
+  const subLbl = document.getElementById("sub-lbl");
+  const icPlay = document.getElementById("icon-play");
+  const icChk = document.getElementById("icon-chk");
+
+  const clicked = t >= ct;
+  subBtn.className = clicked ? "done" : "";
+  subLbl.textContent = clicked ? "SUBSCRIBED" : "SUBSCRIBE";
+  icPlay.style.display = clicked ? "none" : "block";
+  icChk.style.display = clicked ? "block" : "none";
+
+  let btnSc = 1.0;
+  if (t >= ct - 0.14 && t < ct) {
+    btnSc = 1.04; // hover lift
+  } else if (t >= ct && t < ct + 0.12) {
+    btnSc = 0.89; // crisp physical press down!
+  } else if (t >= ct + 0.12 && t < ct + 0.45) {
+    const bp = easeOutBack((t - (ct + 0.12)) / 0.33);
+    btnSc = 0.89 + 0.11 * bp;
+  } else if (!clicked) {
+    btnSc = 1.0 + 0.025 * Math.sin(t * 5.0); // lively subtle pulse before click!
+  }
+  subBtn.style.transform = `scale(${btnSc.toFixed(4)})`;
+
+  // Bell State + Vigorous Ring Shake + Concentric Golden Waves!
+  const bellBtn = document.getElementById("bell-btn");
+  const bellSvg = document.getElementById("bell-svg");
+  const bw1 = document.getElementById("bw1");
+  const bw2 = document.getElementById("bw2");
+  const bellDone = t >= bellT;
+  bellBtn.className = bellDone ? "ringing" : "";
+
+  if (bellDone) {
+    const bt = t - bellT;
+    const damp = Math.exp(-bt * 2.2);
+    const rot = Math.sin(bt * 34.0) * 26.0 * damp;
+    const bsc = bt < 0.12 ? 0.88 : (1.0 + 0.12 * damp);
+    bellBtn.style.transform = `scale(${bsc.toFixed(3)})`;
+    bellSvg.style.transform = `rotate(${rot.toFixed(1)}deg)`;
+    bellSvg.querySelectorAll("path").forEach(p => { p.setAttribute("stroke", "#FACC15"); p.setAttribute("fill", "rgba(250,204,21,0.35)"); });
+
+    const w1p = clamp(bt / 0.75, 0, 1);
+    bw1.style.opacity = ((1 - w1p) * 0.95).toFixed(3);
+    bw1.style.transform = `scale(${(1.0 + w1p * 0.95).toFixed(3)})`;
+    const w2p = clamp((bt - 0.18) / 0.75, 0, 1);
+    bw2.style.opacity = (bt > 0.18 ? (1 - w2p) * 0.8 : 0).toFixed(3);
+    bw2.style.transform = `scale(${(1.0 + w2p * 1.15).toFixed(3)})`;
+  } else {
+    bellBtn.style.transform = "scale(1)";
+    bellSvg.style.transform = "rotate(0deg)";
+    bw1.style.opacity = "0"; bw2.style.opacity = "0";
+  }
+
+  // Confetti Particle Explosion right on Subscribe click (x=905, y=682)!
+  const dtc = t - ct;
+  if (dtc >= 0 && dtc < 1.25) {
+    const p = dtc / 1.25;
+    SPARKS.forEach(s => {
+      const px = 905 + s.vx * dtc;
+      const py = 682 + s.vy * dtc + 240 * dtc * dtc;
+      s.el.style.left = `${px.toFixed(1)}px`;
+      s.el.style.top = `${py.toFixed(1)}px`;
+      s.el.style.opacity = clamp(1 - Math.pow(p, 1.5), 0, 1).toFixed(3);
+      s.el.style.transform = `rotate(${(s.rot + dtc * 420).toFixed(1)}deg) scale(${(1.1 - p * 0.7).toFixed(3)})`;
+    });
+  } else {
+    SPARKS.forEach(s => { s.el.style.opacity = "0"; });
+  }
+
+  // Animated Cursor Choreography: glides to Subscribe -> clicks -> glides to Bell -> clicks -> fades!
+  const subX = 905, subY = 682;
+  const bellX = 1158, bellY = 682;
+  let cx = 1480, cy = 940, cop = 0, csc = 1.0;
+
+  if (t >= ct - 0.95 && t < ct) {
+    const u = easeInOutQuad((t - (ct - 0.95)) / 0.85);
+    cx = 1480 + (subX - 1480) * u;
+    cy = 940 + (subY - 940) * u;
+    cop = clamp(u * 2.5, 0, 1);
+  } else if (t >= ct && t < bellT) {
+    const u = easeInOutQuad((t - (ct + 0.15)) / (bellT - ct - 0.22));
+    cx = subX + (bellX - subX) * u;
+    cy = subY + (bellY - subY) * u - Math.sin(u * Math.PI) * 26;
+    cop = 1.0;
+    if (t - ct < 0.16) csc = 0.78 + 0.22 * ((t - ct) / 0.16);
+  } else if (t >= bellT) {
+    const u = clamp((t - (bellT + 0.45)) / 0.45, 0, 1);
+    cx = bellX + u * 110;
+    cy = bellY + u * 70;
+    cop = 1 - u;
+    if (t - bellT < 0.16) csc = 0.78 + 0.22 * ((t - bellT) / 0.16);
+  }
+
+  const cursor = document.getElementById("cursor");
+  cursor.style.opacity = cop.toFixed(3);
+  cursor.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 140px) scale(${csc.toFixed(3)})`;
+
+  // Click Ripple (Subscribe & Bell)
+  const rip = document.getElementById("ripple");
+  let ripOp = 0, ripSc = 0.2, rx = subX, ry = subY, rCol = "#A78BFA";
+  if (t >= ct && t < ct + 0.5) {
+    const rp = (t - ct) / 0.5;
+    ripOp = (1 - rp) * 0.95; ripSc = 0.3 + rp * 1.9; rx = subX; ry = subY; rCol = "#FF3E48";
+  } else if (t >= bellT && t < bellT + 0.5) {
+    const rp = (t - bellT) / 0.5;
+    ripOp = (1 - rp) * 0.95; ripSc = 0.3 + rp * 1.7; rx = bellX; ry = bellY; rCol = "#FACC15";
+  }
+  rip.style.left = `${rx}px`; rip.style.top = `${ry}px`;
+  rip.style.borderColor = rCol; rip.style.boxShadow = `0 0 28px ${rCol}`;
+  rip.style.opacity = ripOp.toFixed(3);
+  rip.style.transform = `scale(${ripSc.toFixed(3)})`;
+
+  // Verdict CTA pill fade-in
+  const vp = document.getElementById("verdict-pill");
+  vp.style.opacity = clamp((t - 0.55) / 0.45, 0, 1).toFixed(3);
+};
+</script>
+</body>
+</html>

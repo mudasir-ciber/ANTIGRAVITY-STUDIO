@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: 'InterReg';  src: url('/assets_global/fonts/Inter-Regular.ttf') format('truetype'); }
+  @font-face { font-family: 'InterBold'; src: url('/assets_global/fonts/Inter-Bold.ttf') format('truetype'); }
+  @font-face { font-family: 'MontXBold'; src: url('/assets_global/fonts/Montserrat-ExtraBold.ttf') format('truetype'); }
+  @font-face { font-family: 'MontBlack'; src: url('/assets_global/fonts/Montserrat-Black.ttf') format('truetype'); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1080px; height: 1920px; overflow: hidden;
+    background: #02060e;
+    font-family: 'InterBold', -apple-system, sans-serif;
+    color: #FFFFFF;
+    -webkit-font-smoothing: antialiased;
+  }
+  #gl { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
+
+  /* Vertical 9:16 Documentary Header (Top Safe Zone — clean gallery restraint!) */
+  #doc-header {
+    position: absolute; left: 50%; top: 104px; transform: translateX(-50%);
+    width: 920px; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    opacity: 0;
+  }
+  .dh-kicker {
+    font-family: 'InterBold', sans-serif;
+    font-size: 16px; letter-spacing: 5.5px; text-transform: uppercase;
+    color: #F6D28B;
+    text-shadow: 0 2px 16px rgba(0,0,0,0.95);
+  }
+  .dh-row {
+    display: flex; align-items: center; gap: 18px;
+  }
+  .dh-rule {
+    width: 58px; height: 1.5px;
+    background: linear-gradient(90deg, rgba(246,210,139,0), rgba(246,210,139,0.95), rgba(246,210,139,0));
+  }
+  .dh-title {
+    font-family: 'MontXBold', sans-serif;
+    font-size: 32px; letter-spacing: 5.5px; text-transform: uppercase;
+    color: #FFFFFF;
+    text-shadow: 0 4px 26px rgba(0,0,0,0.96), 0 1px 4px rgba(0,0,0,0.95);
+    white-space: nowrap;
+  }
+
+  /* Contextual Tactical Readout Pill (appears ONLY during Everest 15k ft & Cabin Oxygen 10k ft beats!) */
+  #tac-badge {
+    position: absolute; left: 50%; top: 222px; transform: translateX(-50%);
+    pointer-events: none;
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 26px;
+    border-radius: 999px;
+    background: rgba(8, 13, 24, 0.78);
+    border: 1px solid rgba(246, 210, 139, 0.42);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 12px 36px rgba(0,0,0,0.65);
+    opacity: 0;
+  }
+  #tac-badge.alert {
+    background: rgba(34, 8, 12, 0.84);
+    border-color: rgba(255, 76, 88, 0.72);
+    box-shadow: 0 12px 40px rgba(200, 24, 40, 0.36);
+  }
+  .tb-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #F6D28B; box-shadow: 0 0 12px #F6D28B;
+  }
+  #tac-badge.alert .tb-dot {
+    background: #FF4C58; box-shadow: 0 0 14px #FF4C58;
+  }
+  .tb-lbl {
+    font-family: 'InterBold', sans-serif;
+    font-size: 14px; letter-spacing: 3.2px; text-transform: uppercase;
+    color: rgba(226, 236, 248, 0.80);
+  }
+  .tb-val {
+    font-family: 'MontXBold', sans-serif;
+    font-size: 22px; letter-spacing: 2px;
+    color: #FFFFFF; font-variant-numeric: tabular-nums;
+  }
+  #tac-badge.alert .tb-val { color: #FF8A92; }
+
+  /* Altitude Comparison Graphic Overlay (Right-side vertical ruler ONLY during 10,000 FT vs 15,000 FT beat!) */
+  #alt-ruler {
+    position: absolute; right: 56px; top: 50%; transform: translateY(-50%);
+    width: 196px; pointer-events: none;
+    display: flex; flex-direction: column; gap: 18px;
+    padding: 18px 18px;
+    border-radius: 14px;
+    background: rgba(7, 12, 22, 0.76);
+    border: 1px solid rgba(255,255,255,0.14);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.65);
+    opacity: 0;
+  }
+  .ar-row { display: flex; flex-direction: column; gap: 3px; }
+  .ar-tag { font-size: 11px; letter-spacing: 2.4px; text-transform: uppercase; color: rgba(190,206,228,0.75); }
+  .ar-num { font-family: 'MontXBold', sans-serif; font-size: 22px; letter-spacing: 1px; }
+  .ar-bar { height: 4px; border-radius: 2px; margin-top: 4px; }
+  .ar-peak .ar-num { color: #FF7882; }
+  .ar-peak .ar-bar { background: #FF4C58; width: 100%; }
+  .ar-plat .ar-num { color: #F6D28B; }
+  .ar-plat .ar-bar { background: #F6D28B; width: 66%; }
+  .ar-safe .ar-num { color: #5CE1FF; }
+  .ar-safe .ar-bar { background: #38BDF8; width: 42%; }
+
+  /* Live Word-Synced Cinema Captions (Bottom Safe Zone above Reels/TikTok UI!) */
+  #caption-wrap {
+    position: absolute; left: 50%; bottom: 235px; transform: translateX(-50%);
+    width: 920px; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center;
+    text-align: center;
+  }
+  #caption-line {
+    font-family: 'MontBlack', sans-serif;
+    font-size: 46px; line-height: 1.24; letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.96);
+    text-shadow:
+      0 4px 20px rgba(0, 0, 0, 0.98),
+      0 2px 6px rgba(0, 0, 0, 0.96),
+      0 0 36px rgba(0, 0, 0, 0.85);
+    padding: 0 18px;
+  }
+  .cw { display: inline-block; margin: 0 7px; transition: none; color: rgba(255,255,255,0.76); }
+  .cw.spoken { color: #FFFFFF; }
+  .cw.active { color: #FBD38D; transform: scale(1.06); }
+  .cw.danger.active, .cw.danger.spoken { color: #FF6B74; }
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "/three.js/build/three.module.js",
+    "three/addons/": "/three.js/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="gl" width="1080" height="1920"></canvas>
+
+<div id="doc-header">
+  <div class="dh-kicker" id="dh-kicker">AVIATION MYSTERY</div>
+  <div class="dh-row">
+    <span class="dh-rule"></span>
+    <div class="dh-title" id="dh-title">THE TIBETAN GAP</div>
+    <span class="dh-rule"></span>
+  </div>
+</div>
+
+<div id="tac-badge">
+  <span class="tb-dot"></span>
+  <span class="tb-lbl" id="tb-lbl">AVG ELEVATION</span>
+  <span class="tb-val" id="tb-val">15,000 FT</span>
+</div>
+
+<div id="alt-ruler">
+  <div class="ar-row ar-peak">
+    <div class="ar-tag">MT. EVEREST</div>
+    <div class="ar-num">29,031 FT</div>
+    <div class="ar-bar"></div>
+  </div>
+  <div class="ar-row ar-plat">
+    <div class="ar-tag">TIBET GROUND</div>
+    <div class="ar-num">15,000 FT</div>
+    <div class="ar-bar"></div>
+  </div>
+  <div class="ar-row ar-safe">
+    <div class="ar-tag">SAFE O₂ CEILING</div>
+    <div class="ar-num">10,000 FT</div>
+    <div class="ar-bar"></div>
+  </div>
+</div>
+
+<div id="caption-wrap">
+  <div id="caption-line"></div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const W = 1080, H = 1920;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (e0, e1, x) => {
+  const t = clamp((x - e0) / (e1 - e0), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+const easeInOutCubic = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeOutQuint = (t) => 1 - Math.pow(1 - t, 5);
+const easeOutBack = (t) => {
+  const c1 = 1.65, c3 = c1 + 1;
+  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+};
+
+// Vertical 9:16 Cinema Optics Shader: Tilt-Shift Bokeh + Top/Bottom Editorial Scrim + 35mm Grain
+const VerticalAtlasOptics = {
+  uniforms: {
+    tDiffuse: { value: null },
+    uResolution: { value: new THREE.Vector2(W, H) },
+    uFocusY: { value: 0.52 },
+    uFocusBand: { value: 0.22 },
+    uBlurStrength: { value: 2.6 },
+    uTime: { value: 0.0 },
+  },
+  vertexShader: /* glsl */`
+    varying vec2 vUv;
+    void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+  `,
+  fragmentShader: /* glsl */`
+    uniform sampler2D tDiffuse;
+    uniform vec2 uResolution;
+    uniform float uFocusY;
+    uniform float uFocusBand;
+    uniform float uBlurStrength;
+    uniform float uTime;
+    varying vec2 vUv;
+
+    float hash12(vec2 p) {
+      vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+      p3 += dot(p3, p3.yzx + 33.33);
+      return fract((p3.x + p3.y) * p3.z);
+    }
+
+    void main() {
+      vec2 texel = 1.0 / uResolution;
+      float distY = abs(vUv.y - uFocusY);
+      float blurAmt = smoothstep(uFocusBand, 0.54, distY) * uBlurStrength;
+
+      vec3 col = texture2D(tDiffuse, vUv).rgb;
+      if (blurAmt > 0.08) {
+        vec3 acc = col;
+        float wsum = 1.0;
+        const float GOLDEN = 2.39996323;
+        for (int i = 1; i <= 14; i++) {
+          float fi = float(i);
+          float r = sqrt(fi / 14.0) * blurAmt;
+          float ang = fi * GOLDEN;
+          vec2 off = vec2(cos(ang), sin(ang)) * r * texel;
+          vec3 s = texture2D(tDiffuse, vUv + off).rgb;
+          float w = 1.0 + 0.28 * max(s.r, max(s.g, s.b));
+          acc += s * w;
+          wsum += w;
+        }
+        col = acc / wsum;
+      }
+
+      // Soft cinema framing vignette + subtle top/bottom scrims for crisp header & captions
+      vec2 c = (vUv - vec2(0.5, 0.52)) * vec2(1.12, 1.08);
+      float vig = 1.0 - smoothstep(0.46, 1.10, length(c)) * 0.58;
+      float topScrim = 1.0 - smoothstep(0.80, 1.0, vUv.y) * 0.48;
+      float botScrim = 1.0 - smoothstep(0.24, 0.0, vUv.y) * 0.62;
+      col *= vig * topScrim * botScrim;
+
+      float grain = (hash12(vUv * uResolution + fract(uTime * 19.7) * 100.0) - 0.5) * 0.012;
+      col += grain;
+
+      gl_FragColor = vec4(max(col, vec3(0.0)), 1.0);
+    }
+  `
+};
+
+// Sculpted Lacquered Crimson & Brass 3D Pin (V3 Atlas Signature!)
+function createAtlasRedPin() {
+  const g = new THREE.Group();
+  const redMat = new THREE.MeshPhysicalMaterial({
+    color: 0xb81822, metalness: 0.14, roughness: 0.14,
+    clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 1.55,
+  });
+  const brassMat = new THREE.MeshStandardMaterial({
+    color: 0xf4c868, metalness: 0.94, roughness: 0.18, envMapIntensity: 1.6,
+  });
+
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.bezierCurveTo(0.055, 0.13, 0.21, 0.28, 0.21, 0.44);
+  shape.absarc(0, 0.44, 0.21, 0, Math.PI, false);
+  shape.bezierCurveTo(-0.21, 0.28, -0.055, 0.13, 0, 0);
+  const hole = new THREE.Path();
+  hole.absarc(0, 0.44, 0.082, 0, Math.PI * 2, true);
+  shape.holes.push(hole);
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.065, bevelEnabled: true, bevelSegments: 8, steps: 1,
+    bevelSize: 0.026, bevelThickness: 0.026, curveSegments: 36,
+  });
+  geo.translate(0, 0, -0.0325);
+  const mesh = new THREE.Mesh(geo, redMat);
+  mesh.castShadow = true;
+  g.add(mesh);
+
+  const b1 = new THREE.Mesh(new THREE.TorusGeometry(0.084, 0.016, 16, 40), brassMat);
+  b1.position.set(0, 0.44, 0.044);
+  g.add(b1);
+  const b2 = b1.clone(); b2.position.z = -0.044; g.add(b2);
+  return g;
+}
+
+// Sculpted Commercial Airliner (Crisp Satin Silver + Crimson Livery Tail — ZERO Bloom Blowout!)
+function createStudioAirliner(scaleVal = 0.85) {
+  const plane = new THREE.Group();
+  const fuselageMat = new THREE.MeshPhysicalMaterial({
+    color: 0xbac6d4, metalness: 0.28, roughness: 0.34,
+    clearcoat: 0.45, clearcoatRoughness: 0.22, envMapIntensity: 0.45,
+  });
+  const metalMat = new THREE.MeshStandardMaterial({
+    color: 0x7e8c9e, metalness: 0.85, roughness: 0.28, envMapIntensity: 0.85,
+  });
+  const liveryMat = new THREE.MeshPhysicalMaterial({
+    color: 0xc21e28, metalness: 0.18, roughness: 0.24, clearcoat: 0.85, envMapIntensity: 0.75,
+  });
+  const cockpitMat = new THREE.MeshPhysicalMaterial({
+    color: 0x09101d, metalness: 0.15, roughness: 0.05, clearcoat: 1.0,
+  });
+
+  const pts = [
+    new THREE.Vector2(0.000, -0.60), new THREE.Vector2(0.014, -0.53),
+    new THREE.Vector2(0.038, -0.35), new THREE.Vector2(0.058, -0.14),
+    new THREE.Vector2(0.062,  0.16), new THREE.Vector2(0.059,  0.36),
+    new THREE.Vector2(0.045,  0.48), new THREE.Vector2(0.025,  0.56),
+    new THREE.Vector2(0.000,  0.61),
+  ];
+  const fuseGeo = new THREE.LatheGeometry(pts, 32);
+  fuseGeo.rotateX(Math.PI / 2);
+  const fuse = new THREE.Mesh(fuseGeo, fuselageMat);
+  fuse.castShadow = true;
+  plane.add(fuse);
+
+  const cockGeo = new THREE.SphereGeometry(0.045, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.45);
+  cockGeo.scale(0.95, 0.60, 1.45);
+  const cockpit = new THREE.Mesh(cockGeo, cockpitMat);
+  cockpit.position.set(0, 0.024, 0.43);
+  plane.add(cockpit);
+
+  function makeWing(side) {
+    const s = new THREE.Shape();
+    s.moveTo(0, -0.16);
+    s.lineTo(side * 0.58, 0.16);
+    s.lineTo(side * 0.60, 0.22);
+    s.lineTo(side * 0.19, 0.11);
+    s.lineTo(0, 0.12);
+    s.closePath();
+    const g = new THREE.ExtrudeGeometry(s, {
+      depth: 0.014, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.007, bevelSegments: 3
+    });
+    g.rotateX(-Math.PI / 2);
+    const m = new THREE.Mesh(g, fuselageMat);
+    m.position.set(0, -0.012, 0.02);
+    m.castShadow = true;
+    m.rotation.z = side * 0.06;
+    plane.add(m);
+
+    const wl = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.064, 0.056), liveryMat);
+    wl.position.set(side * 0.588, 0.046, -0.172);
+    wl.rotation.z = -side * 0.28; wl.rotation.x = -0.35;
+    plane.add(wl);
+
+    const nacGeo = new THREE.CylinderGeometry(0.028, 0.022, 0.145, 20);
+    nacGeo.rotateX(Math.PI / 2);
+    const nac = new THREE.Mesh(nacGeo, metalMat);
+    nac.position.set(side * 0.21, -0.042, 0.055);
+    plane.add(nac);
+  }
+  makeWing(1); makeWing(-1);
+
+  for (const side of [1, -1]) {
+    const hs = new THREE.Shape();
+    hs.moveTo(0, -0.05); hs.lineTo(side * 0.22, 0.08);
+    hs.lineTo(side * 0.21, 0.12); hs.lineTo(0, 0.06); hs.closePath();
+    const hg = new THREE.ExtrudeGeometry(hs, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2 });
+    hg.rotateX(-Math.PI / 2);
+    const hm = new THREE.Mesh(hg, fuselageMat);
+    hm.position.set(0, 0.012, -0.45);
+    plane.add(hm);
+  }
+
+  const vs = new THREE.Shape();
+  vs.moveTo(0, 0); vs.lineTo(-0.23, 0); vs.lineTo(-0.31, 0.22); vs.lineTo(-0.22, 0.22); vs.closePath();
+  const vg = new THREE.ExtrudeGeometry(vs, { depth: 0.011, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2 });
+  vg.rotateY(-Math.PI / 2);
+  const vm = new THREE.Mesh(vg, liveryMat);
+  vm.position.set(0.0055, 0.022, -0.31);
+  plane.add(vm);
+
+  plane.scale.setScalar(scaleVal);
+  return plane;
+}
+
+// 3D World-Space Perspective Cartographic Label
+function createWorldLabel(mainText, subText, widthWorld = 2.0, accentColor = "#F6D28B") {
+  const cw = 1024, ch = 320;
+  const c = document.createElement("canvas");
+  c.width = cw; c.height = ch;
+  const ctx = c.getContext("2d");
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.shadowColor = "rgba(0,0,0,0.96)"; ctx.shadowBlur = 24; ctx.shadowOffsetY = 6;
+
+  function fillTracked(text, x, y, tracking) {
+    const chars = [...text];
+    const widths = chars.map(ch => ctx.measureText(ch).width);
+    const totalW = widths.reduce((a, b) => a + b, 0) + tracking * Math.max(0, chars.length - 1);
+    let cx = x - totalW / 2;
+    for (let i = 0; i < chars.length; i++) {
+      ctx.fillText(chars[i], cx + widths[i] / 2, y);
+      cx += widths[i] + tracking;
+    }
+  }
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "800 80px 'MontXBold', sans-serif";
+  fillTracked(mainText, cw / 2, ch * 0.44, 14);
+  if (subText) {
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = accentColor;
+    ctx.font = "700 34px 'InterBold', sans-serif";
+    fillTracked(subText, cw / 2, ch * 0.78, 8);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.0, depthWrite: false });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(widthWorld, widthWorld * (ch / cw)), mat);
+  mesh.rotation.x = -Math.PI / 2;
+  return { mesh, mat };
+}
+
+function createSoftShadowTex() {
+  const c = document.createElement("canvas"); c.width = 128; c.height = 128;
+  const ctx = c.getContext("2d");
+  const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 60);
+  g.addColorStop(0, "rgba(0,0,0,0.55)"); g.addColorStop(0.5, "rgba(0,0,0,0.22)"); g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+
+// Curated Word-Synced Caption Phrases (built cleanly from Whisper timestamps with zero flicker!)
+const DANGER_WORDS = new Set(["none", "massive", "15,000", "drops,", "oxygen", "higher", "nowhere", "deadliest", "missiles,", "gravity."]);
+
+function buildCaptionChunks(words) {
+  // Clean Whisper "deeter is" -> "detours" & join ",000" seamlessly!
+  const cleaned = [];
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    if (w.word === ",000" && cleaned.length > 0) {
+      cleaned[cleaned.length - 1].word += ",000";
+      cleaned[cleaned.length - 1].end = w.end;
+      continue;
+    }
+    if (w.word.toLowerCase() === "deeter" && i + 1 < words.length && words[i + 1].word.toLowerCase() === "is") {
+      cleaned.push({ word: "detours", start: w.start, end: words[i + 1].end });
+      i++;
+      continue;
+    }
+    cleaned.push({ ...w });
+  }
+  // Group into crisp 3–5 word cinema chunks (breaking at natural pauses > 0.22s or punctuation!)
+  const chunks = [];
+  let cur = [];
+  for (let i = 0; i < cleaned.length; i++) {
+    const w = cleaned[i];
+    cur.push(w);
+    const next = cleaned[i + 1];
+    const gap = next ? next.start - w.end : 9.9;
+    const endsPunct = /[.,?!]$/.test(w.word);
+    if (cur.length >= 4 || endsPunct || gap > 0.25 || !next) {
+      chunks.push({
+        start: cur[0].start,
+        end: next ? Math.min(cur[cur.length - 1].end + 0.35, next.start - 0.02) : cur[cur.length - 1].end + 0.55,
+        words: cur,
+      });
+      cur = [];
+    }
+  }
+  return chunks;
+}
+
+async function init() {
+  window.__err = "stage:1_init";
+  const canvas = document.getElementById("gl");
+  const renderer = new THREE.WebGLRenderer({
+    canvas, antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true
+  });
+  renderer.setSize(W, H, false);
+  renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  window.__err = "stage:2_env";
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x02060e);
+  scene.fog = new THREE.FogExp2(0x02060e, 0.030);
+
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+  // Vertical 9:16 portrait cinema lens (52 deg FOV captures full Delhi->Beijing & BOTH detour arcs cleanly!)
+  const camera = new THREE.PerspectiveCamera(52, W / H, 0.1, 140);
+
+  window.__err = "stage:3_fetch_json";
+  const [meta, vectors, wtData] = await Promise.all([
+    fetch("/projects/tibet_nofly_9x16/asia_meta.json").then(r => r.json()),
+    fetch("/projects/tibet_nofly_9x16/asia_vectors.json").then(r => r.json()),
+    fetch("/projects/tibet_nofly_9x16/word_timestamps.json").then(r => r.json()),
+  ]);
+  const captionChunks = buildCaptionChunks(wtData.words);
+
+  window.__err = "stage:4_fetch_tex";
+  const loader = new THREE.TextureLoader();
+  const loadTex = (url, srgb = false) => new Promise((res, rej) => {
+    loader.load(url, (t) => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; res(t); }, undefined, (e) => rej(new Error("tex fail " + url)));
+  });
+
+  const [albedoTex, normalTex, dispTex, roughTex, tibetMaskTex] = await Promise.all([
+    loadTex("/projects/tibet_nofly_9x16/asia_albedo.png", true),
+    loadTex("/projects/tibet_nofly_9x16/asia_normal.png", false),
+    loadTex("/projects/tibet_nofly_9x16/asia_disp.png", false),
+    loadTex("/projects/tibet_nofly_9x16/asia_roughness.png", false),
+    loadTex("/projects/tibet_nofly_9x16/tibet_zone_mask.png", false),
+  ]);
+  window.__err = "stage:5_build_scene";
+
+  const MAP_S = 18.0;       // Square 18x18 world canvas
+  const DISP_SCALE = 1.18;  // Sculpted realistic Himalayan 3D relief (zero sawtooth spikes, unmistakably towering above 10k ft!)
+
+  function uvToXZ(u, v) { return [(u - 0.5) * MAP_S, (0.5 - v) * MAP_S]; }
+  function cityPos(key, yAdd = 0.02) {
+    const c = meta.cities[key];
+    const [x, z] = uvToXZ(c.uv[0], c.uv[1]);
+    return new THREE.Vector3(x, c.disp * DISP_SCALE + yAdd, z);
+  }
+
+  // Seamless midnight infinity desk beneath map
+  const desk = new THREE.Mesh(
+    new THREE.PlaneGeometry(120, 120),
+    new THREE.MeshStandardMaterial({ color: 0x02060e, roughness: 0.92, metalness: 0.02, envMapIntensity: 0.04 })
+  );
+  desk.rotation.x = -Math.PI / 2; desk.position.y = -0.01;
+  scene.add(desk);
+
+  // High-Subdivision Real Satellite + Real 16-bit Himalayan DEM Mesh (320x320 = 204K tris, blazing fast on Intel UHD!)
+  const terrainGeo = new THREE.PlaneGeometry(MAP_S, MAP_S, 320, 320);
+  const terrainMat = new THREE.MeshStandardMaterial({
+    map: albedoTex,
+    normalMap: normalTex,
+    normalScale: new THREE.Vector2(1.75, 1.75),
+    displacementMap: dispTex,
+    displacementScale: DISP_SCALE,
+    roughnessMap: roughTex,
+    roughness: 1.0,
+    metalness: 0.05,
+    envMapIntensity: 0.22,
+    emissive: new THREE.Color(0xc81e2b),
+    emissiveMap: tibetMaskTex,
+    emissiveIntensity: 0.0, // Dynamically pulses red during No-Fly Zone & Collision beats!
+  });
+  const terrain = new THREE.Mesh(terrainGeo, terrainMat);
+  terrain.rotation.x = -Math.PI / 2;
+  terrain.receiveShadow = true;
+  terrain.castShadow = true;
+  scene.add(terrain);
+
+  // Crisp subtle Asian country borders draped onto real DEM height
+  {
+    const verts = [];
+    for (const line of vectors.country_borders) {
+      for (let i = 0; i < line.length - 1; i++) {
+        const [u1, v1, h1] = line[i];
+        const [u2, v2, h2] = line[i + 1];
+        if (Math.hypot(u2 - u1, v2 - v1) > 0.12) continue;
+        const [x1, z1] = uvToXZ(u1, v1);
+        const [x2, z2] = uvToXZ(u2, v2);
+        verts.push(x1, h1 * DISP_SCALE + 0.024, z1, x2, h2 * DISP_SCALE + 0.024, z2);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+    scene.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xf2d99b, transparent: true, opacity: 0.28 })));
+  }
+
+  // Animated Deep Ruby-Crimson 3D Vector Tube Perimeter around the Tibetan Plateau (rich red, never washed pink!)
+  const tibetPts = vectors.tibet_ring.slice(0, -1).map(([u, v, h]) => {
+    const [x, z] = uvToXZ(u, v);
+    return new THREE.Vector3(x, Math.max(h * DISP_SCALE, 0.25) + 0.06, z);
+  });
+  const tibetCurve = new THREE.CatmullRomCurve3(tibetPts, true);
+  const TIBET_SEGS = 220;
+  const tibetMat = new THREE.MeshStandardMaterial({
+    color: 0xd91628, emissive: 0xb80e20, emissiveIntensity: 1.35, roughness: 0.25
+  });
+  const tibetTube = new THREE.Mesh(new THREE.TubeGeometry(tibetCurve, TIBET_SEGS, 0.022, 8, true), tibetMat);
+  tibetTube.geometry.setDrawRange(0, 0);
+  scene.add(tibetTube);
+
+  // Documentary Golden-Hour Studio Lighting
+  scene.add(new THREE.HemisphereLight(0x6b9ad6, 0x0b1018, 0.42));
+  const sunKey = new THREE.DirectionalLight(0xffe0b2, 2.35);
+  sunKey.position.set(-14, 10, -8);
+  sunKey.castShadow = true;
+  sunKey.shadow.mapSize.set(2048, 2048);
+  sunKey.shadow.camera.left = -12; sunKey.shadow.camera.right = 12;
+  sunKey.shadow.camera.top = 12; sunKey.shadow.camera.bottom = -12;
+  sunKey.shadow.bias = -0.0005;
+  scene.add(sunKey);
+  const rimLight = new THREE.DirectionalLight(0x70baff, 0.55);
+  rimLight.position.set(14, 6, 10);
+  scene.add(rimLight);
+
+  // Key Geographic Positions
+  const pDelhi   = cityPos("delhi", 0.03);
+  const pBeijing = cityPos("beijing", 0.03);
+  const pEverest = cityPos("everest", 0.02);
+  const pTibetC  = cityPos("tibet_ctr", 0.05);
+
+  // 1) Beat 1 Living Asian Air-Traffic Network (12 golden arcing flight routes curving AROUND Tibet!)
+  const trafficPairs = [
+    ["mumbai", "bangkok"], ["mumbai", "hongkong"], ["delhi", "bangkok"],
+    ["delhi", "hongkong"], ["bangkok", "shanghai"], ["bangkok", "beijing"],
+    ["hongkong", "beijing"], ["hongkong", "shanghai"], ["almaty", "beijing"],
+    ["tashkent", "urumqi"], ["urumqi", "beijing"], ["karachi", "mumbai"],
+    ["kolkata", "shanghai"], ["kunming", "shanghai"],
+  ];
+  const trafficGroup = new THREE.Group();
+  const trafficLines = [];
+  const trafficSparks = [];
+  for (let idx = 0; idx < trafficPairs.length; idx++) {
+    const a = cityPos(trafficPairs[idx][0], 0.05);
+    const b = cityPos(trafficPairs[idx][1], 0.05);
+    const mid = a.clone().lerp(b, 0.5);
+    mid.y = Math.max(a.y, b.y) + 0.55 + (idx % 3) * 0.16;
+    const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
+    const lGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(48));
+    const lMat = new THREE.LineBasicMaterial({ color: 0xffe094, transparent: true, opacity: 0.68 });
+    trafficGroup.add(new THREE.Line(lGeo, lMat));
+    trafficLines.push(lMat);
+
+    const spark = new THREE.Mesh(
+      new THREE.SphereGeometry(0.062, 12, 12),
+      new THREE.MeshBasicMaterial({ color: 0xfff6d6, transparent: true, opacity: 1.0 })
+    );
+    trafficGroup.add(spark);
+    trafficSparks.push({ mesh: spark, curve, phase: (idx * 0.19) % 1.0, speed: 0.22 + (idx % 4) * 0.04 });
+  }
+  scene.add(trafficGroup);
+
+  // 2) Mount Everest Sculpted Lacquered Crimson & Brass 3D Pin + Double Gold Ripples
+  const everestPin = createAtlasRedPin();
+  everestPin.position.copy(pEverest);
+  everestPin.scale.setScalar(0.0001);
+  scene.add(everestPin);
+
+  const evRip1Mat = new THREE.MeshBasicMaterial({ color: 0xffe296, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false });
+  const evRip1 = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.21, 56), evRip1Mat);
+  evRip1.rotation.x = -Math.PI / 2; evRip1.position.set(pEverest.x, pEverest.y + 0.04, pEverest.z);
+  scene.add(evRip1);
+  const evRip2Mat = evRip1Mat.clone();
+  const evRip2 = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.20, 56), evRip2Mat);
+  evRip2.rotation.x = -Math.PI / 2; evRip2.position.set(pEverest.x, pEverest.y + 0.045, pEverest.z);
+  scene.add(evRip2);
+
+  // 3) New Delhi & Beijing Glowing Departure/Arrival Pads
+  function makeCityPad(pos) {
+    const g = new THREE.Group();
+    g.position.copy(pos);
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.22, 0.016, 12, 48),
+      new THREE.MeshStandardMaterial({ color: 0xfff5db, emissive: 0xffc65c, emissiveIntensity: 1.4 })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    g.add(ring);
+    const dot = new THREE.Mesh(
+      new THREE.SphereGeometry(0.055, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xfff7e2 })
+    );
+    g.add(dot);
+    g.scale.setScalar(0.0001);
+    scene.add(g);
+    return g;
+  }
+  const padDelhi = makeCityPad(pDelhi);
+  const padBeijing = makeCityPad(pBeijing);
+
+  // 4) Direct Glowing Crimson 3D Tube Danger Flight Path (Delhi -> straight across Tibet -> Beijing — bold & crisp in WebGL!)
+  const directPts = [];
+  for (let i = 0; i <= 120; i++) {
+    const s = i / 120;
+    const p = pDelhi.clone().lerp(pBeijing, s);
+    p.y = Math.max(p.y, 0.35) + Math.sin(Math.PI * s) * 1.42 + 0.14;
+    directPts.push(p);
+  }
+  const directCurve = new THREE.CatmullRomCurve3(directPts);
+  const DIRECT_SEGS = 160;
+  const directLineMat = new THREE.MeshStandardMaterial({
+    color: 0xff5a66, emissive: 0xe61c2e, emissiveIntensity: 1.55,
+    transparent: true, opacity: 0.0, roughness: 0.25
+  });
+  const directLine = new THREE.Mesh(new THREE.TubeGeometry(directCurve, DIRECT_SEGS, 0.024, 8, false), directLineMat);
+  directLine.geometry.setDrawRange(0, 0);
+  scene.add(directLine);
+
+  // 5) Translucent 10,000 FT Safe Emergency Altitude Glass Plane (EXACT physical elevation!)
+  const CEILING_Y = meta.ceiling_10k_disp * DISP_SCALE;
+  const ceilGroup = new THREE.Group();
+  const ceilPlaneMat = new THREE.MeshPhysicalMaterial({
+    color: 0x1ec8ff, emissive: 0x0a5a82, emissiveIntensity: 0.45,
+    transparent: true, opacity: 0.0, roughness: 0.18, metalness: 0.1,
+    side: THREE.DoubleSide, depthWrite: false,
+  });
+  const ceilPlane = new THREE.Mesh(new THREE.PlaneGeometry(9.8, 7.6), ceilPlaneMat);
+  ceilPlane.rotation.x = -Math.PI / 2;
+  ceilGroup.add(ceilPlane);
+
+  // Crisp glowing cyan grid lines on the 10,000 FT safety glass plane!
+  const cgVerts = [];
+  for (let x = -4.9; x <= 4.91; x += 0.98) cgVerts.push(x, 0.006, -3.8, x, 0.006, 3.8);
+  for (let z = -3.8; z <= 3.81; z += 0.95) cgVerts.push(-4.9, 0.006, z, 4.9, 0.006, z);
+  const cgGeo = new THREE.BufferGeometry();
+  cgGeo.setAttribute("position", new THREE.Float32BufferAttribute(cgVerts, 3));
+  const ceilGridMat = new THREE.LineBasicMaterial({ color: 0x5ce1ff, transparent: true, opacity: 0.0 });
+  ceilGroup.add(new THREE.LineSegments(cgGeo, ceilGridMat));
+  ceilGroup.position.set(pTibetC.x, CEILING_Y, pTibetC.z);
+  scene.add(ceilGroup);
+
+  // 6) TWO Luminous Champagne-Gold Detour Flight Corridors (SOUTH around Myanmar/Kunming & NORTH around Urumqi!)
+  function makeDetourArc(waypoints, peakLift = 1.15) {
+    const rawPts = waypoints.map((wp, idx) => {
+      const p = cityPos(wp, 0.06);
+      const frac = idx / (waypoints.length - 1);
+      p.y = Math.max(p.y, 0.25) + Math.sin(Math.PI * frac) * peakLift;
+      return p;
+    });
+    const curve = new THREE.CatmullRomCurve3(rawPts);
+    const segs = 200;
+    const core = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, segs, 0.026, 10, false),
+      new THREE.MeshStandardMaterial({ color: 0xfff6dd, emissive: 0xffc65c, emissiveIntensity: 2.0, roughness: 0.2 })
+    );
+    core.geometry.setDrawRange(0, 0);
+    scene.add(core);
+
+    const halo = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, segs, 0.065, 10, false),
+      new THREE.MeshBasicMaterial({ color: 0xffa838, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    halo.geometry.setDrawRange(0, 0);
+    scene.add(halo);
+    return { curve, core, halo, segs };
+  }
+
+  const southDetour = makeDetourArc(["delhi", "kolkata", "kunming", "chengdu", "beijing"], 1.15);
+  const northDetour = makeDetourArc(["delhi", "almaty", "urumqi", "beijing"], 1.25);
+
+  // 7) Hero Commercial Airliner + Red Decompression Beacon Ring + Soft Ground Shadow!
+  const heroJet = createStudioAirliner(0.92);
+  heroJet.scale.setScalar(0.0001);
+  scene.add(heroJet);
+
+  const alertRingMat = new THREE.MeshBasicMaterial({ color: 0xff3b47, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false });
+  const alertRing = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.38, 48), alertRingMat);
+  alertRing.rotation.x = -Math.PI / 2;
+  scene.add(alertRing);
+
+  const jetShadowMat = new THREE.MeshBasicMaterial({ map: createSoftShadowTex(), transparent: true, opacity: 0.0, depthWrite: false });
+  const jetShadow = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), jetShadowMat);
+  jetShadow.rotation.x = -Math.PI / 2;
+  scene.add(jetShadow);
+
+  // Secondary Northern Detour Airliner (flies along North corridor during Beat 7!)
+  const northJet = createStudioAirliner(0.76);
+  northJet.scale.setScalar(0.0001);
+  scene.add(northJet);
+
+  // 8) 3D World-Space Cartographic Labels (Zero overlaps, crystal-sharp legibility!)
+  const lblTibet   = createWorldLabel("TIBETAN PLATEAU", "NO-FLY ZONE · 15,000 FT", 3.4, "#FF7A85");
+  lblTibet.mesh.position.set(pTibetC.x, pTibetC.y + 0.72, pTibetC.z - 0.15);
+  scene.add(lblTibet.mesh);
+
+  const lblEverest = createWorldLabel("MT. EVEREST", "29,031 FT", 2.2, "#F6D28B");
+  lblEverest.mesh.position.set(pEverest.x, pEverest.y + 0.16, pEverest.z + 1.18);
+  scene.add(lblEverest.mesh);
+
+  const lblDelhi   = createWorldLabel("NEW DELHI", "DEPARTURE", 2.35, "#F6D28B");
+  lblDelhi.mesh.position.set(pDelhi.x + 0.10, pDelhi.y + 0.16, pDelhi.z + 0.85);
+  scene.add(lblDelhi.mesh);
+
+  const lblBeijing = createWorldLabel("BEIJING", "DESTINATION", 2.35, "#F6D28B");
+  lblBeijing.mesh.position.set(pBeijing.x - 0.35, pBeijing.y + 0.16, pBeijing.z + 0.85);
+  scene.add(lblBeijing.mesh);
+
+  // Post-Processing Composer (High-Threshold HDR Bloom 1.32 so ONLY emissive borders/gold arcs bloom!)
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.28, 0.48, 1.32));
+  const opticsPass = new ShaderPass(VerticalAtlasOptics);
+  composer.addPass(opticsPass);
+  composer.addPass(new OutputPass());
+
+  // DOM Elements
+  const elHeader = document.getElementById("doc-header");
+  const elKicker = document.getElementById("dh-kicker");
+  const elTitle  = document.getElementById("dh-title");
+  const elBadge  = document.getElementById("tac-badge");
+  const elBLbl   = document.getElementById("tb-lbl");
+  const elBVal   = document.getElementById("tb-val");
+  const elRuler  = document.getElementById("alt-ruler");
+  const elCap    = document.getElementById("caption-line");
+
+  function renderCaptions(t) {
+    let activeChunk = null;
+    for (const ch of captionChunks) {
+      if (t >= ch.start - 0.04 && t <= ch.end) { activeChunk = ch; break; }
+    }
+    if (!activeChunk) { elCap.innerHTML = ""; return; }
+    let html = "";
+    for (const w of activeChunk.words) {
+      const isAct = t >= w.start - 0.03 && t <= w.end + 0.04;
+      const isSpk = t > w.end + 0.04;
+      const isDng = DANGER_WORDS.has(w.word.toLowerCase());
+      const cls = ["cw", isAct ? "active" : (isSpk ? "spoken" : ""), isDng ? "danger" : ""].filter(Boolean).join(" ");
+      html += `<span class="${cls}">${w.word}</span>`;
+    }
+    elCap.innerHTML = html;
+  }
+
+  // Smooth Keyframed 3D Camera Path (6 cinematic 9:16 vertical camera poses — 100% subject-framed, ZERO edge crops!)
+  const CAM_KEYS = [
+    // t=0.0: Wide dramatic angled Asian aviation establishing view showing full golden traffic ring
+    { t: 0.00, pos: [0.4, 15.2, 13.6], tgt: [0.3, 0.3, 0.2] },
+    // t=3.6: Push inward onto the empty Tibetan gap as ruby-crimson border ignites!
+    { t: 3.60, pos: [-0.6, 10.6, 9.2], tgt: [pTibetC.x, 0.5, pTibetC.z] },
+    // t=6.8: Dramatic low-angle swoop right past Mount Everest & Himalayan peaks!
+    { t: 6.80, pos: [pEverest.x - 0.8, 4.9, pEverest.z + 6.0], tgt: [pEverest.x + 0.1, 0.85, pEverest.z - 0.2] },
+    // t=10.3: Wide framing capturing BOTH New Delhi (SW) & Beijing (NE) + glowing red trajectory 100% inside 9:16!
+    { t: 10.30, pos: [-0.1, 16.8, 14.6], tgt: [0.0, 0.4, -0.3] },
+    // t=14.0: Push smoothly toward hero jet entering Tibet as cabin pressure drops
+    { t: 14.00, pos: [pTibetC.x - 0.2, 6.2, pTibetC.z + 6.8], tgt: [pTibetC.x + 0.3, 1.0, pTibetC.z - 0.2] },
+    // t=18.2: JAW-DROP LOW MACRO framing BOTH the hero jet AND peaks piercing the 10,000 FT cyan glass plane!
+    { t: 18.20, pos: [pTibetC.x - 0.8, 3.65, pTibetC.z + 6.7], tgt: [pTibetC.x + 0.15, 0.95, pTibetC.z - 0.25] },
+    // t=22.4: Slowly orbit across the piercing peaks ("nowhere safe to drop")
+    { t: 22.40, pos: [pTibetC.x + 1.5, 4.10, pTibetC.z + 6.8], tgt: [pTibetC.x + 0.05, 0.90, pTibetC.z - 0.2] },
+    // t=24.6: Pull up wide to frame BOTH North & South golden flight corridors 100% inside 9:16!
+    { t: 24.60, pos: [0.1, 17.6, 15.0], tgt: [0.1, 0.3, -0.2] },
+    // t=31.07: Grand majestic vertical continental Atlas hero hold (BOTH golden corridors + NEW DELHI + BEIJING + TIBET 100% framed!)
+    { t: 31.07, pos: [-0.1, 19.4, 16.5], tgt: [-0.1, 0.3, -0.2] },
+  ];
+
+  function evalCamera(t) {
+    let i = 0;
+    while (i < CAM_KEYS.length - 2 && t > CAM_KEYS[i + 1].t) i++;
+    const k0 = CAM_KEYS[i], k1 = CAM_KEYS[i + 1];
+    const u = easeInOutCubic(clamp((t - k0.t) / (k1.t - k0.t), 0, 1));
+    const pos = new THREE.Vector3(lerp(k0.pos[0], k1.pos[0], u), lerp(k0.pos[1], k1.pos[1], u), lerp(k0.pos[2], k1.pos[2], u));
+    const tgt = new THREE.Vector3(lerp(k0.tgt[0], k1.tgt[0], u), lerp(k0.tgt[1], k1.tgt[1], u), lerp(k0.tgt[2], k1.tgt[2], u));
+    return { pos, tgt };
+  }
+
+  const TOTAL_DUR = wtData.duration || 31.072;
+
+  window.__renderAt = function(t, frame, totalFrames) {
+    const tt = clamp(t, 0, TOTAL_DUR);
+
+    // --- 1) Camera Update ---
+    const { pos: camPos, tgt: camTgt } = evalCamera(tt);
+    camera.position.copy(camPos);
+    camera.lookAt(camTgt);
+    camera.updateMatrixWorld();
+
+    // --- 2) Beat 1 Living Asian Air Traffic ---
+    const trafAlpha = smoothstep(0.0, 0.6, tt) * (1.0 - 0.85 * smoothstep(5.4, 6.8, tt)) + 0.32 * smoothstep(26.5, 28.5, tt);
+    for (const lm of trafficLines) lm.opacity = 0.68 * trafAlpha;
+    for (const sp of trafficSparks) {
+      const f = (sp.phase + tt * sp.speed) % 1.0;
+      sp.mesh.position.copy(sp.curve.getPointAt(f));
+      sp.mesh.material.opacity = 1.0 * trafAlpha;
+      sp.mesh.scale.setScalar(trafAlpha > 0.05 ? 1.0 : 0.0001);
+    }
+
+    // --- 3) Beat 2 Tibetan Plateau Crimson No-Fly Perimeter + Subtle Rich Red Glow (keeps real snow/rock crisp!) ---
+    const tibetDraw = easeInOutCubic(clamp((tt - 3.50) / 1.75, 0, 1));
+    tibetTube.geometry.setDrawRange(0, Math.floor(tibetDraw * TIBET_SEGS) * 8 * 6);
+    const zoneGlow = smoothstep(3.55, 4.90, tt) * (0.16 + 0.06 * Math.sin(tt * 3.8));
+    const collideBoost = smoothstep(17.8, 19.0, tt) * (1.0 - smoothstep(22.2, 23.4, tt)) * 0.28;
+    terrainMat.emissiveIntensity = zoneGlow + collideBoost;
+
+    lblTibet.mat.opacity = smoothstep(5.80, 6.45, tt) * (1.0 - 0.55 * smoothstep(16.8, 18.2, tt)) + 0.55 * smoothstep(25.2, 26.8, tt);
+
+    // --- 4) Beat 3 Mount Everest Lacquered Crimson 3D Pin Drop (8.65s right on "15,000 feet"!) ---
+    const evPinT = clamp((tt - 8.55) / 0.55, 0, 1);
+    const evPinOut = 1.0 - smoothstep(11.4, 12.2, tt);
+    if (evPinT > 0 && evPinOut > 0.01) {
+      const s = easeOutBack(evPinT) * 1.15 * evPinOut;
+      everestPin.scale.setScalar(Math.max(0.0001, s));
+      everestPin.position.y = pEverest.y + 0.02 + (1.0 - easeOutQuint(evPinT)) * 0.90;
+    } else {
+      everestPin.scale.setScalar(0.0001);
+    }
+    const r1 = clamp((tt - 8.70) / 1.05, 0, 1);
+    evRip1.scale.setScalar(1.0 + easeOutQuint(r1) * 3.6);
+    evRip1Mat.opacity = r1 > 0 && r1 < 1 ? (1.0 - r1) * 0.85 : 0.0;
+    const r2 = clamp((tt - 8.90) / 1.10, 0, 1);
+    evRip2.scale.setScalar(1.0 + easeOutQuint(r2) * 4.8);
+    evRip2Mat.opacity = r2 > 0 && r2 < 1 ? (1.0 - r2) * 0.55 : 0.0;
+    lblEverest.mat.opacity = smoothstep(7.3, 8.0, tt) * (1.0 - smoothstep(10.8, 11.6, tt));
+
+    // --- 5) Beat 4 New Delhi -> Beijing Direct Danger Line & Hero Airliner (11.2s - 22.8s) ---
+    const padD = smoothstep(10.9, 11.45, tt);
+    padDelhi.scale.setScalar(padD > 0.001 ? easeOutBack(padD) : 0.0001);
+    const padB = smoothstep(11.65, 12.20, tt);
+    padBeijing.scale.setScalar(padB > 0.001 ? easeOutBack(padB) : 0.0001);
+    lblDelhi.mat.opacity = smoothstep(11.15, 11.60, tt);
+    lblBeijing.mat.opacity = smoothstep(11.80, 12.30, tt);
+
+    const directDraw = easeInOutCubic(clamp((tt - 11.15) / 1.45, 0, 1));
+    directLine.geometry.setDrawRange(0, Math.floor(directDraw * DIRECT_SEGS) * 8 * 6);
+    const directVis = smoothstep(11.10, 11.55, tt) * (1.0 - smoothstep(22.6, 23.6, tt));
+    directLineMat.opacity = 0.92 * directVis;
+
+    // --- 6) Beat 5 & 6 Translucent 10,000 FT Safe Emergency Glass Ceiling (16.0s - 22.8s) ---
+    const ceilIn = smoothstep(15.90, 16.85, tt);
+    const ceilOut = 1.0 - smoothstep(22.40, 23.30, tt);
+    const ceilVis = ceilIn * ceilOut;
+    ceilPlaneMat.opacity = 0.28 * ceilVis;
+    ceilGridMat.opacity = 0.62 * ceilVis;
+    // Descends from high altitude down to EXACT physical 10,000 FT height!
+    ceilGroup.position.y = lerp(CEILING_Y + 0.95, CEILING_Y, easeOutQuint(ceilIn));
+
+    // --- 7) Beat 7 TWO Golden Detour Flight Corridors (South & North around Tibet!) ---
+    const southProg = easeInOutCubic(clamp((tt - 22.90) / 4.20, 0, 1));
+    const northProg = easeInOutCubic(clamp((tt - 24.40) / 3.60, 0, 1));
+    southDetour.core.geometry.setDrawRange(0, Math.floor(southProg * southDetour.segs) * 10 * 6);
+    southDetour.halo.geometry.setDrawRange(0, Math.floor(southProg * southDetour.segs) * 10 * 6);
+    northDetour.core.geometry.setDrawRange(0, Math.floor(northProg * northDetour.segs) * 10 * 6);
+    northDetour.halo.geometry.setDrawRange(0, Math.floor(northProg * northDetour.segs) * 10 * 6);
+
+    // --- 8) Hero Airliner Choreography (Direct Approach -> Hover over Tibet in Decompression Alert -> Banks South Detour to Beijing!) ---
+    let jetPos = null, jetDir = null, jetVis = 0.0;
+    if (tt >= 11.20 && tt < 22.85) {
+      // Flies from Delhi partway over Tibet (s: 0.0 -> 0.44), slows in emergency tension over the Himalayan wall
+      const p1 = easeInOutCubic(clamp((tt - 11.20) / 5.60, 0, 1)) * 0.40 + clamp((tt - 16.80) / 6.05, 0, 1) * 0.06;
+      const s = clamp(p1, 0, 0.48);
+      jetPos = directCurve.getPointAt(s);
+      jetDir = directCurve.getPointAt(clamp(s + 0.02, 0, 1)).clone().sub(jetPos).normalize();
+      jetVis = smoothstep(11.20, 11.75, tt) * (1.0 - smoothstep(22.35, 22.85, tt));
+    } else if (tt >= 22.85) {
+      // Launches smoothly along the golden SOUTH detour from Delhi around Myanmar/China to Beijing!
+      const s = clamp(southProg, 0.001, 0.995);
+      jetPos = southDetour.curve.getPointAt(s);
+      jetDir = southDetour.curve.getPointAt(clamp(s + 0.015, 0, 1)).clone().sub(jetPos).normalize();
+      jetVis = smoothstep(22.85, 23.35, tt) * (1.0 - smoothstep(27.0, 27.6, tt));
+    }
+
+    if (jetPos && jetVis > 0.01) {
+      heroJet.position.copy(jetPos);
+      heroJet.scale.setScalar(0.92 * jetVis);
+      heroJet.lookAt(jetPos.clone().add(jetDir));
+      jetShadow.position.set(jetPos.x + 0.16, 0.55, jetPos.z + 0.16);
+      jetShadowMat.opacity = 0.48 * jetVis;
+    } else {
+      heroJet.scale.setScalar(0.0001);
+      jetShadowMat.opacity = 0.0;
+    }
+
+    // Pulsing red Cabin Decompression Alert Ring around heroJet (12.90s -> 22.40s!)
+    const alertOn = smoothstep(12.85, 13.40, tt) * (1.0 - smoothstep(22.10, 22.65, tt));
+    if (jetPos && alertOn > 0.01) {
+      const pulse = (tt * 1.65) % 1.0;
+      alertRing.position.set(jetPos.x, jetPos.y - 0.02, jetPos.z);
+      alertRing.scale.setScalar(0.75 + pulse * 2.2);
+      alertRingMat.opacity = (1.0 - pulse) * 0.85 * alertOn;
+    } else {
+      alertRingMat.opacity = 0.0;
+    }
+
+    // Secondary Northern Detour Airliner (sweeps north around Xinjiang 24.40s -> 28.20s!)
+    const nVis = smoothstep(24.40, 24.85, tt) * (1.0 - smoothstep(27.85, 28.40, tt));
+    if (nVis > 0.01) {
+      const ns = clamp(northProg, 0.001, 0.995);
+      const np = northDetour.curve.getPointAt(ns);
+      const nd = northDetour.curve.getPointAt(clamp(ns + 0.015, 0, 1)).clone().sub(np).normalize();
+      northJet.position.copy(np);
+      northJet.scale.setScalar(0.78 * nVis);
+      northJet.lookAt(np.clone().add(nd));
+    } else {
+      northJet.scale.setScalar(0.0001);
+    }
+
+    // --- 9) Clean Minimal Editorial Header, Contextual Badge & Altitude Ruler ---
+    const hAlpha = smoothstep(0.25, 0.95, tt);
+    elHeader.style.opacity = hAlpha.toFixed(3);
+    if (tt >= 28.6) {
+      elKicker.textContent = "GUARDED BY GRAVITY";
+      elTitle.textContent = "THE TIBETAN GAP";
+    } else if (tt >= 23.0) {
+      elKicker.textContent = "FLIGHT CORRIDORS";
+      elTitle.textContent = "NORTH & SOUTH DETOURS";
+    } else if (tt >= 12.8) {
+      elKicker.textContent = "EMERGENCY PHYSICS";
+      elTitle.textContent = "THE 10,000 FT PROBLEM";
+    } else {
+      elKicker.textContent = "AVIATION MYSTERY";
+      elTitle.textContent = "WHY PLANES AVOID TIBET";
+    }
+
+    // Contextual Tactical Pill
+    const bElev = smoothstep(7.6, 8.2, tt) * (1.0 - smoothstep(10.5, 11.1, tt));
+    const bOxy  = smoothstep(13.0, 13.5, tt) * (1.0 - smoothstep(17.5, 18.0, tt));
+    const bHigh = smoothstep(18.0, 18.5, tt) * (1.0 - smoothstep(22.4, 22.9, tt));
+    if (bElev > 0.02) {
+      elBadge.className = "";
+      elBadge.style.opacity = bElev.toFixed(3);
+      elBLbl.textContent = "AVG ELEVATION";
+      const val = Math.round(lerp(4000, 15000, easeOutQuint(clamp((tt - 7.7) / 1.4, 0, 1))));
+      elBVal.textContent = `${val.toLocaleString()} FT`;
+    } else if (bOxy > 0.02) {
+      elBadge.className = "alert";
+      elBadge.style.opacity = bOxy.toFixed(3);
+      elBLbl.textContent = "DECOMPRESSION";
+      elBVal.textContent = "10 MIN OXYGEN";
+    } else if (bHigh > 0.02) {
+      elBadge.className = "alert";
+      elBadge.style.opacity = bHigh.toFixed(3);
+      elBLbl.textContent = "TERRAIN ALERT";
+      elBVal.textContent = "GROUND > 10,000 FT";
+    } else {
+      elBadge.style.opacity = "0";
+    }
+
+    // Altitude Comparison Ruler (ONLY during 16.5s - 22.6s!)
+    const rulerAlpha = smoothstep(16.6, 17.3, tt) * (1.0 - smoothstep(22.2, 22.8, tt));
+    elRuler.style.opacity = rulerAlpha.toFixed(3);
+
+    // Live Word-Synced Captions
+    renderCaptions(tt);
+
+    // Dynamic Focus Optics
+    opticsPass.uniforms.uFocusY.value = 0.50;
+    opticsPass.uniforms.uBlurStrength.value = (tt >= 17.5 && tt <= 22.8) ? 3.2 : 2.1;
+    opticsPass.uniforms.uTime.value = tt;
+
+    composer.render();
+  };
+
+  window.__renderAt(0, 0, 932);
+  window.__ready = true;
+}
+
+init().catch((err) => {
+  console.error("TIBET 9x16 INIT ERROR:", err);
+  window.__err = String(err && err.stack ? err.stack : err);
+});
+</script>
+</body>
+</html>
